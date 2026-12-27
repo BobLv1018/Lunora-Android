@@ -6,24 +6,37 @@
 
 [开始使用](#开始使用)　·　[三端操作](#三端如何操作)　·　[局域网连接](#在家里连接两台设备)　·　[构建](#开发与构建)　·　[测试范围](#测试范围与反馈)
 
-**[下载 0.10.34 正式版 APK](https://github.com/BobLv1018/Lunora-Android/releases/download/v0.10.34/Lunora-0.10.34-arm.apk)**　·　[版本说明与校验文件](https://github.com/BobLv1018/Lunora-Android/releases/tag/v0.10.34)　·　[反馈问题](https://github.com/BobLv1018/Lunora-Android/issues)　·　[许可证](LICENSE)
+**[下载标准版 0.10.34 APK](https://github.com/BobLv1018/Lunora-Android/releases/download/v0.10.34/Lunora-0.10.34-arm.apk)**　·　[版本说明与校验文件](https://github.com/BobLv1018/Lunora-Android/releases/tag/v0.10.34)　·　[反馈问题](https://github.com/BobLv1018/Lunora-Android/issues)　·　[许可证](LICENSE)
 
-| 安装要求 | 本次发行 |
+**[下载独立包名版 0.10.35 APK](https://github.com/BobLv1018/Lunora-Android/releases/download/kugou-v0.10.35/Lunora-0.10.35-kugou-arm.apk)**　·　[版本说明与校验文件](https://github.com/BobLv1018/Lunora-Android/releases/tag/kugou-v0.10.35)
+
+> **请先核对包名。** 独立版是 Lunora，和酷狗音乐官方应用没有隶属关系。它使用 `com.kugou.android`，无法与使用该包名的酷狗音乐共存。已安装酷狗音乐请选上面的标准版。签名不同的测试版不能直接覆盖，请保留原应用与数据。标准版和独立版各自保存账号与曲库，不会自动迁移。
+
+| 安装要求 | 标准版与独立版 |
 | --- | --- |
 | 系统与架构 | Android 7.0（API 24）及以上，ARM64 或 ARMv7 |
-| 文件 | `Lunora-0.10.34-arm.apk`，约 73.3 MiB，包含两种 ARM 架构 |
-| 应用标识 | `com.luna.music`，版本号 0.10.34，版本代码 148 |
+| 标准版文件 | `Lunora-0.10.34-arm.apk`，约 73.3 MiB，包含两种 ARM 架构 |
+| 标准版标识 | `com.luna.music`，版本号 0.10.34，版本代码 148 |
+| 独立版 | `Lunora-0.10.35-kugou-arm.apk`，`com.kugou.android`，版本代码 149，双 ARM 架构 |
 | 支持范围 | 手机、平板与折叠屏、Android TV。另含安卓手表界面，未纳入本次三端回归 |
 
 > **第一次使用建议先选本地音乐。** 公开版没有内置开发者私有服务参数、登录凭据、第三方音源脚本或 MusicKit SDK。在线服务的登录、推荐、会员状态、歌词和播放可能受平台接口、地区与账号权限限制。登录成功也不保证每首歌都能播放。
 
+## 独立版 0.10.35 的新功能
+
+- **B 站首页**　在音乐服务中切换到 Bilibili，打开首页的「音乐区热播」。按榜单作品的播放量排序，可能包含翻唱、演奏和音乐视频，多分 P 默认展示第一 P。若隐藏过首页，请先在页面与标签栏设置中启用。
+- **登录**　在音乐服务中选择 Bilibili 登录，使用站方移动网页完成验证。加载条浮在页面上方，跳转期间保留同一个 WebView。遇到网络错误可点击重试。
+- **Hi-Res**　登录有权限的账号并选择 Hi-Res 或更高音质。仅当平台为该作品返回可用的 Hi-Res 音轨、设备端解码可用时才使用。普通高码率音轨标为高音质，未提供 Hi-Res 时按实际可用音轨回退。
+- **会员等级**　手机端依据当前账号返回的信息显示 B 站大会员或超级大会员、QQ 音乐和网易云音乐等服务的 VIP 或 SVIP。头像空间有限时用 SVIP 表示超级会员。等级未知时不推断，徽章本身不授予播放权益。
+- **更新**　标准版保留原有更新入口。独立版使用单独的更新清单和 `kugou-v` 标签。首次安装请使用上面的独立版链接，后续只安装同包名、同签名的版本。
+
 ## 开始使用
 
-1. 在 [Releases](https://github.com/BobLv1018/Lunora-Android/releases/latest) 下载以 `.apk` 结尾的文件。`Source code` 是源代码，`.sha256` 是校验文件。电视可用 U 盘或设备支持的文件传输方式安装。
+1. 标准版可在 [Releases](https://github.com/BobLv1018/Lunora-Android/releases/latest) 下载以 `.apk` 结尾的文件。`Source code` 是源代码，`.sha256` 是校验文件。电视可用 U 盘或设备支持的文件传输方式安装。
 2. 选择本地音乐，按提示允许读取音频，添加音乐目录或扫描本机。音乐文件仍保存在原位置。联网使用时，只登录自己的账号，选择有权使用的服务。
 3. 点击迷你播放器展开全屏。歌词的翻译、逐字时间、分唱与和声依赖歌词文件提供的数据。普通逐行 LRC 无法还原真实逐字演唱时间。
 
-**从预览版升级**　本仓库 0.10.31 预览版和本次正式版的包名及签名相同，支持覆盖升级。其他渠道的同名 APK 可能采用不同签名，无法直接覆盖。建议先在手机或平板的「设置 → 通用」导出偏好，电视在「设置 → 导出配置」操作。配置文件不含登录凭据，也不能代替音乐文件和曲库备份。若系统提示签名冲突或降级，请保留原应用及数据，核对包名、版本和来源。不同包名不会自动迁移数据。即使包名和签名相同，从个人定制包切到公开版也可能缺少原来的服务参数。
+**标准版从预览版升级**　本仓库 0.10.31 标准包名预览版和 0.10.34 标准版的包名及签名相同，支持覆盖升级。其他渠道的同名 APK 可能采用不同签名，无法直接覆盖。建议先在手机或平板的「设置 → 通用」导出偏好，电视在「设置 → 导出配置」操作。配置文件不含登录凭据，也不能代替音乐文件和曲库备份。若系统提示签名冲突或降级，请保留原应用及数据，核对包名、版本和来源。不同包名不会自动迁移数据。即使包名和签名相同，从个人定制包切到公开版也可能缺少原来的服务参数。
 
 ## 可以做什么
 
@@ -81,7 +94,7 @@ Get-FileHash .\Lunora-0.10.34-arm.apk -Algorithm SHA256
 Get-Content .\Lunora-0.10.34-arm.apk.sha256
 ```
 
-Linux 可运行 `sha256sum -c Lunora-0.10.34-arm.apk.sha256`，macOS 可运行 `shasum -a 256 -c Lunora-0.10.34-arm.apk.sha256`。校验值不一致时请重新下载。
+独立版将示例文件名替换为 `Lunora-0.10.35-kugou-arm.apk`，校验文件名在其后加 `.sha256`。Linux 可运行 `sha256sum -c Lunora-0.10.34-arm.apk.sha256`，macOS 可运行 `shasum -a 256 -c Lunora-0.10.34-arm.apk.sha256`。校验值不一致时请重新下载。
 
 **公开版签名证书**　使用 Android SDK 的 `apksigner verify --print-certs` 检查时，签名证书 SHA-256 应与下列值一致。这是可跨版本核对的证书指纹。每个版本的 APK 文件校验值请在对应发布页查看。
 
@@ -98,7 +111,7 @@ Linux 可运行 `sha256sum -c Lunora-0.10.34-arm.apk.sha256`，macOS 可运行 `
 ./gradlew :app:assembleDebug -PlunoraDistribution=true -PlanyinSplits=arm64-v8a,armeabi-v7a
 ```
 
-Windows 将 `./gradlew` 换成 `.\gradlew.bat`。调试包位于 `app/build/outputs/apk/debug/`，使用本机调试证书，通常无法覆盖官方发行包。默认 `-PlunoraTarget=auto`，另可用 `mobile` 或 `tv` 指定入口。
+Windows 将 `./gradlew` 换成 `.\gradlew.bat`。调试包位于 `app/build/outputs/apk/debug/`，使用本机调试证书，通常无法覆盖官方发行包。独立版构建另加 `-PlunoraPackage=com.kugou.android`，默认包名是 `com.luna.music`。默认 `-PlunoraTarget=auto`，另可用 `mobile` 或 `tv` 指定入口。
 
 正式构建请参照[应用构建脚本](app/build.gradle.kts)配置自己的签名。`keystore.properties` 放在仓库根目录，使用 `meloxReleaseStoreFile`、`meloxReleaseStorePassword`、`meloxReleaseKeyAlias` 和 `meloxReleaseKeyPassword`。请勿提交该文件、密钥或密码。产物位于 `app/build/outputs/apk/release/`。
 
@@ -110,9 +123,11 @@ Windows 将 `./gradlew` 换成 `.\gradlew.bat`。调试包位于 `app/build/outp
 
 ## 测试范围与反馈
 
-- 公开仓库本次执行 22 项单元测试，全部通过。覆盖账号状态、电视导航和歌词、扫码数据、设备发现及更新筛选。已通过发布前关键 Lint 检查、R8 优化和 APK 签名、包名、架构及对齐检查。
-- 开发环境另跑 1,365 项回归，1,360 项通过、5 项跳过、0 项失败。通过的用例含 16 项 Robolectric 模拟界面与输入测试。跳过的是 3 项在线歌词、1 项日语发音和 1 项增量补丁测试。两组测试有重叠，不能相加。
-- 本次复用 0.10.31 公开版的原生音频等库，未重新执行 NDK 编译。真机扫码和云端历史、蓝牙和后台播放、跨设备投放、持续播放及手表端未在本轮实测。模拟测试无法保证所有设备、系统和在线服务都可用。
+- 独立版 0.10.35 通过 25 项单元测试，含模拟接口的热播排序、音质回退、会员等级与更新分流。通过发布前关键 Lint 检查与 R8 构建，核对了签名、包名、架构和对齐。另在开发环境通过 17 项专项测试，与前述用例有重叠。未使用真实会员账号验证登录、音质或跨设备播放，未在所有机型验证频闪情况。
+
+- 标准版 0.10.34 执行 22 项单元测试，全部通过。覆盖账号状态、电视导航和歌词、扫码数据、设备发现及更新筛选。已通过发布前关键 Lint 检查、R8 优化和 APK 签名、包名、架构及对齐检查。
+- 标准版 0.10.34 在开发环境另跑 1,365 项回归，1,360 项通过、5 项跳过、0 项失败。通过的用例含 16 项 Robolectric 模拟界面与输入测试。跳过的是 3 项在线歌词、1 项日语发音和 1 项增量补丁测试。两组测试有重叠，不能相加。
+- 两版复用 0.10.31 公开版的原生音频等库，未重新执行 NDK 编译。真机扫码和云端历史、蓝牙和后台播放、跨设备投放、持续播放及手表端未在本轮实测。模拟测试无法保证所有设备、系统和在线服务都可用。
 
 [提交问题](https://github.com/BobLv1018/Lunora-Android/issues/new) 时，请说明应用版本、设备类型、Android 版本、横竖屏或窗口大小、音乐服务、最短复现步骤和预期结果。请先遮挡个人信息。
 

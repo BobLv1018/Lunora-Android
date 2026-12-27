@@ -1,0 +1,9 @@
+{
+  "version": "0.10.35",
+  "name": "Lunora 0.10.35 · 独立包名版",
+  "pageUrl": "https://github.com/BobLv1018/Lunora-Android/releases/tag/kugou-v0.10.35",
+  "apkUrl": "https://github.com/BobLv1018/Lunora-Android/releases/download/kugou-v0.10.35/Lunora-0.10.35-kugou-arm.apk",
+  "apkName": "Lunora-0.10.35-kugou-arm.apk",
+  "notes": "仅适用于使用相同发布证书的 Lunora 独立包名版。新增 B 站音乐区热播、移动网页登录、按接口权限选择 Hi-Res 和会员等级标识。",
+  "securityCritical": false
+}
