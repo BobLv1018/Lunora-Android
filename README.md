@@ -1,39 +1,123 @@
-# Lunora for Android
+<img align="right" width="84" height="84" alt="Lunora" src="docs/lunora.svg" />
 
-Lunora 是一款多端音乐播放器，基于 [MeloX Android](https://github.com/MeloX-Third/MeloX-Android) 开发。手机、平板、Android TV 和手表共用播放队列、曲库和歌词数据，根据窗口大小和输入方式切换界面。
+# Lunora · Android 音乐播放器
 
-[下载预览版 APK](https://github.com/BobLv1018/Lunora-Android/releases) · [反馈问题](https://github.com/BobLv1018/Lunora-Android/issues) · [许可证](LICENSE)
+用手机随身听，展开平板看歌词，用遥控器在电视上选歌。Lunora 根据窗口、系统设备类型和输入方式切换布局。一份安装包包含三套主界面，每台设备独立保存队列、曲库和偏好。
 
-## 0.10.31 预览版
+[开始使用](#开始使用)　·　[三端操作](#三端如何操作)　·　[局域网连接](#在家里连接两台设备)　·　[构建](#开发与构建)　·　[测试范围](#测试范围与反馈)
 
-- 支持本地曲库、逐字歌词、译文和声部显示，提供封面、歌词和玻璃外观选项。具体效果取决于设备性能和歌词数据。
-- QQ 音乐和网易云音乐分别查询当前登录账号的会员状态。个人中心、首页及设置共用显示结果。会员歌曲另有 VIP 标签，根据曲目数据判断。
-- 个人资料与歌单分开加载。歌单请求失败时仍可查看个人资料。
-- 公开版采用 Google Material Icons Round。旧的文字 PV 偏好回落到默认歌词视图。
+**[下载 0.10.34 正式版 APK](https://github.com/BobLv1018/Lunora-Android/releases/download/v0.10.34/Lunora-0.10.34-arm.apk)**　·　[版本说明与校验文件](https://github.com/BobLv1018/Lunora-Android/releases/tag/v0.10.34)　·　[反馈问题](https://github.com/BobLv1018/Lunora-Android/issues)　·　[许可证](LICENSE)
 
-### 使用前请读
+| 安装要求 | 本次发行 |
+| --- | --- |
+| 系统与架构 | Android 7.0（API 24）及以上，ARM64 或 ARMv7 |
+| 文件 | `Lunora-0.10.34-arm.apk`，约 73.3 MiB，包含两种 ARM 架构 |
+| 应用标识 | `com.luna.music`，版本号 0.10.34，版本代码 148 |
+| 支持范围 | 手机、平板与折叠屏、Android TV。另含安卓手表界面，未纳入本次三端回归 |
 
-安装包适用于 Android 7.0 及更新版本的 ARM64 和 ARMv7 设备，包名为 `com.luna.music`。不同签名无法原位升级。若安装时报告签名冲突，请保留原应用和数据。
+> **第一次使用建议先选本地音乐。** 公开版没有内置开发者私有服务参数、登录凭据、第三方音源脚本或 MusicKit SDK。在线服务的登录、推荐、会员状态、歌词和播放可能受平台接口、地区与账号权限限制。登录成功也不保证每首歌都能播放。
 
-公开版不内置开发者的服务参数、登录凭据、第三方音乐源或 MusicKit SDK。部分在线平台的登录、搜索、会员查询和播放可能不可用。只有在平台提供有效数据时才会展示账号会员标识。VIP 标识仅作信息提示，不会赋予播放权限。请仅使用有权访问的音乐和服务。
+## 开始使用
 
-首次使用可直接选择本地音乐。请按需授予音频权限。反馈问题时建议注明系统版本、设备类型和最短复现步骤，请勿提交账号、Cookie、令牌或含个人信息的日志。
+1. 在 [Releases](https://github.com/BobLv1018/Lunora-Android/releases/latest) 下载以 `.apk` 结尾的文件。`Source code` 是源代码，`.sha256` 是校验文件。电视可用 U 盘或设备支持的文件传输方式安装。
+2. 选择本地音乐，按提示允许读取音频，添加音乐目录或扫描本机。音乐文件仍保存在原位置。联网使用时，只登录自己的账号，选择有权使用的服务。
+3. 点击迷你播放器展开全屏。歌词的翻译、逐字时间、分唱与和声依赖歌词文件提供的数据。普通逐行 LRC 无法还原真实逐字演唱时间。
 
-## 从源码构建
+**从预览版升级**　本仓库 0.10.31 预览版和本次正式版的包名及签名相同，支持覆盖升级。其他渠道的同名 APK 可能采用不同签名，无法直接覆盖。建议先在手机或平板的「设置 → 通用」导出偏好，电视在「设置 → 导出配置」操作。配置文件不含登录凭据，也不能代替音乐文件和曲库备份。若系统提示签名冲突或降级，请保留原应用及数据，核对包名、版本和来源。不同包名不会自动迁移数据。即使包名和签名相同，从个人定制包切到公开版也可能缺少原来的服务参数。
 
-需要 JDK 17 或兼容的更新版本、Android SDK 37、NDK 29.0.14206865、CMake 和项目自带的 Gradle Wrapper。用 Android Studio 打开根目录，或在本机设置 `ANDROID_HOME`。首次构建需联网下载依赖和 ONNX Runtime。大型构建建议为 Gradle 分配至少 4 GB 堆内存。
+## 可以做什么
 
-在 Windows 上使用 `gradlew.bat`，其他平台使用 `./gradlew`。
+- **管理曲库**　扫描本机音乐，浏览歌曲、专辑和歌单，管理队列、收藏与历史。手机和平板还可以编辑本地歌曲信息和歌词。
+- **看歌词**　查看逐行或逐字歌词、译文、对唱与和声，在播放器里调整字体、同步时间和动效。
+- **个性化播放**　选择封面或唱片样式、深浅色背景、液态玻璃或柔光玻璃。不同终端会根据屏幕和性能调整布局与特效。
+
+## 三端如何操作
+
+| 设备 | 常用操作 |
+| --- | --- |
+| 手机 | 从底栏切换页面，点迷你播放器进入全屏。通过「设置 → 页面与标签栏」安排常用入口，在「外观」中调整唱片、背景和玻璃。 |
+| 平板、折叠屏 | 宽窗口使用左侧导航和固定播放栏。平板横屏播放时左侧是封面，右侧是歌词和播控。歌词页闲置后可进入沉浸状态，轻点唤回控件。窄窗或遇到铰链时会重新排布。 |
+| Android TV | 方向键移动焦点，确认键选择，返回键退出当前层。左侧导航随焦点展开，播放页隐藏导航。推荐页和左栏均可进入「播放历史」。 |
+
+## 0.10.34 的主要变化
+
+- **手机和平板**　底栏与侧栏在柔光玻璃、低性能模式下也可拖动选择标签。手势取消、多指触摸或垂直于标签栏滚动时，保留原来的选中项。优化窄屏空曲库提示和长侧栏选中项定位。
+- **电视扫码**　首次设置或「音乐服务 → 网易云音乐扫码登录」直接生成二维码。用手机网易云音乐扫码并确认。过期后选择「刷新二维码」。系统支持 WebView 时还可切到网页扫码。
+- **电视历史**　在「播放历史」切换服务，再选「本机」或「云端」。本机只显示这台设备记录的内容。云端需登录且平台支持，不会合并本机记录。没有本机记录时，请检查设置中的「记录播放历史」。
+- **电视歌词**　「设置 → 播放器设置 → 歌词」支持逐行回弹、强度、换行时长及非当前行模糊。减少动态效果或低性能模式会简化部分动画。
+- **局域网秒播**　手机和平板的「设置 → 局域网秒播」集中管理本机名称、接收开关、局域网地址、端口与配对码。按 IP 查找与自动发现分开处理。
+- **检查更新**　默认正式通道会跳过草稿、预发布和没有可用安装包的版本。
+
+## 在家里连接两台设备
+
+**仅在自家等可信网络中使用。** 配对码和控制消息通过局域网传输，当前控制连接未启用 TLS。请勿在公共网络开启接收，也不要将接收端口映射到公网。
+
+1. 让两台设备连到可互相访问的局域网。首次使用默认关闭接收，升级保留已保存的开关状态。
+2. 在**接收端**开启接收。手机和平板进入「设置 → 局域网秒播 → 允许附近设备连接本机」，电视进入「设置 → 局域网秒播接收」。
+3. 在接收端查看本机配对码。页面会在 30 秒后隐藏号码，这不会使配对码失效。
+4. 在**发送端**选择「搜索与投放」或播放器的设备输出按钮，选择接收端并按提示配对。使用后可关闭接收。
+
+找不到另一台 Lunora 时，检查本地网络权限、接收开关、访客 Wi-Fi 和路由器的设备隔离。也可输入接收端的局域网 IPv4 地址，不用填写端口。**按 IP 查找只用于 Lunora 互连**。小米妙播依赖系统服务，DLNA 依赖接收设备的协议与格式支持，不能保证所有音箱都能发现或播放。
+
+## 隐私与权限
+
+| 功能 | 可能需要的权限或数据 |
+| --- | --- |
+| 本地曲库、封面与歌词 | 音频读取、用户选择的目录或文件。改写标签前建议备份原文件。 |
+| 后台播放、耳机与通知 | 前台媒体服务、通知、蓝牙连接。锁屏样式和部分硬件操作取决于系统。 |
+| 听歌识曲、悬浮歌词 | 对应操作可能请求麦克风、系统音频捕获授权或悬浮窗权限。 |
+| 在线内容、天气、投放和更新 | 使用网络访问相应服务，检查更新时访问 GitHub 或所选的下载线路。发现设备可能需要本地网络权限，安装更新需系统确认。 |
+
+仅在需要时授权。在应用的音乐服务页面可退出账号，在系统设置中可撤回权限。请勿把账号、Cookie、令牌、扫码截图、配对码、内网地址或未脱敏日志提交到公开 Issue。第三方脚本有自己的网络行为，只导入可信且获授权的脚本。
+
+账号 VIP 标志依据平台返回的账号状态展示，曲目的 VIP 标志依据曲目元数据展示。两者都不会改变播放权限。Lunora 与各在线音乐平台无隶属关系，不提供付费内容或会员资格。
+
+## 校验下载
+
+将 APK 和同名 `.sha256` 文件放在同一目录。Windows 在 PowerShell 中执行以下两行，对比输出中的 SHA-256 值。
+
+```powershell
+Get-FileHash .\Lunora-0.10.34-arm.apk -Algorithm SHA256
+Get-Content .\Lunora-0.10.34-arm.apk.sha256
+```
+
+Linux 可运行 `sha256sum -c Lunora-0.10.34-arm.apk.sha256`，macOS 可运行 `shasum -a 256 -c Lunora-0.10.34-arm.apk.sha256`。校验值不一致时请重新下载。
+
+**公开版签名证书**　使用 Android SDK 的 `apksigner verify --print-certs` 检查时，签名证书 SHA-256 应与下列值一致。这是可跨版本核对的证书指纹。每个版本的 APK 文件校验值请在对应发布页查看。
+
+```text
+17934a599d2e9509a97125dc8eee2600cafecb3c8a25d22002e21a4ca33857f3
+```
+
+## 开发与构建
+
+使用本仓库的 Gradle Wrapper、JDK 17 或 21、Android SDK 37、NDK 29.0.14206865 和 CMake 3.22.1。建议使用 JDK 21 运行涉及玻璃组件的 JVM 测试。设置 `ANDROID_HOME` 或通过 Android Studio 配置 SDK。首次构建需要下载依赖及 ONNX Runtime。大型构建建议为 Gradle 分配至少 4 GB 堆内存。
 
 ```sh
-./gradlew :app:testDebugUnitTest
+./gradlew :app:testDebugUnitTest -PlunoraDistribution=true
 ./gradlew :app:assembleDebug -PlunoraDistribution=true -PlanyinSplits=arm64-v8a,armeabi-v7a
 ```
 
-安装包位于 `app/build/outputs/apk/debug/`。普通调试构建使用本地调试证书。分发构建设置 `-PlunoraDistribution=true` 后会跳过本机在线服务参数并将选中的 ABI 打入一个 APK。默认使用自动界面切换，另有 `-PlunoraTarget=mobile` 和 `-PlunoraTarget=tv`。构建正式版本时按 [应用构建脚本](app/build.gradle.kts) 在本机配置自己的签名，运行 `:app:assembleRelease`。请勿公开签名材料。
+Windows 将 `./gradlew` 换成 `.\gradlew.bat`。调试包位于 `app/build/outputs/apk/debug/`，使用本机调试证书，通常无法覆盖官方发行包。默认 `-PlunoraTarget=auto`，另可用 `mobile` 或 `tv` 指定入口。
 
-若自行构建并有合法授权的服务参数，可在未开启分发选项时按 `service-fields.properties` 的字段在本机配置 `secrets.properties`。此类常量可从 APK 中读取，切勿填入个人凭据或发布带私密参数的安装包。
+正式构建请参照[应用构建脚本](app/build.gradle.kts)配置自己的签名。`keystore.properties` 放在仓库根目录，使用 `meloxReleaseStoreFile`、`meloxReleaseStorePassword`、`meloxReleaseKeyAlias` 和 `meloxReleaseKeyPassword`。请勿提交该文件、密钥或密码。产物位于 `app/build/outputs/apk/release/`。
 
-## 许可与来源
+```sh
+./gradlew :app:assembleRelease -PlunoraDistribution=true -PlunoraTarget=auto -PlanyinSplits=arm64-v8a,armeabi-v7a
+```
 
-本项目按 [GNU GPLv3](LICENSE) 分发。保留上游命名空间和署名。第三方组件的来源与许可见[随包声明](app/src/main/assets/licenses)、[音频指纹声明](app/src/main/assets/AudioFingerprint)、[其他声明](app/src/main/assets/legal)和对应源文件。图标使用 [Google Material Design Icons](https://github.com/google/material-design-icons) 的圆角字体，遵循 Apache 2.0。此项目与各在线音乐平台无隶属关系。
+`-PlunoraDistribution=true` 会跳过本机在线服务参数并合并所选架构。自行构建且有授权时，可在关闭分发选项后参照 [字段表](service-fields.properties) 配置本地 `secrets.properties`。编译进 APK 的常量可以被读取，不要嵌入个人凭据或提交密钥。
+
+## 测试范围与反馈
+
+- 公开仓库本次执行 22 项单元测试，全部通过。覆盖账号状态、电视导航和歌词、扫码数据、设备发现及更新筛选。已通过发布前关键 Lint 检查、R8 优化和 APK 签名、包名、架构及对齐检查。
+- 开发环境另跑 1,365 项回归，1,360 项通过、5 项跳过、0 项失败。通过的用例含 16 项 Robolectric 模拟界面与输入测试。跳过的是 3 项在线歌词、1 项日语发音和 1 项增量补丁测试。两组测试有重叠，不能相加。
+- 本次复用 0.10.31 公开版的原生音频等库，未重新执行 NDK 编译。真机扫码和云端历史、蓝牙和后台播放、跨设备投放、持续播放及手表端未在本轮实测。模拟测试无法保证所有设备、系统和在线服务都可用。
+
+[提交问题](https://github.com/BobLv1018/Lunora-Android/issues/new) 时，请说明应用版本、设备类型、Android 版本、横竖屏或窗口大小、音乐服务、最短复现步骤和预期结果。请先遮挡个人信息。
+
+## 许可与致谢
+
+Lunora 基于 [MeloX Android](https://github.com/MeloX-Third/MeloX-Android) 开发，遵循 [GNU GPLv3](LICENSE)，保留上游命名空间和署名。公开版采用 [Google Material Icons Round](https://github.com/google/material-design-icons)（Apache 2.0），未分发受限的文字 PV 资源。
+
+感谢清音液态玻璃、GlowMusic、SPICaMusic、PairFree 和其他开源项目。具体来源及许可见[组件声明](app/src/main/assets/licenses)、[音频指纹声明](app/src/main/assets/AudioFingerprint)、[其他声明](app/src/main/assets/legal)及对应源文件。

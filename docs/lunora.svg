@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 16 76 76" width="96" height="96">
+  <title>Lunora</title>
+  <defs>
+    <linearGradient id="radiance" gradientUnits="userSpaceOnUse" x1="27" y1="18" x2="82" y2="96">
+      <stop offset="0" stop-color="#FF785F"/>
+      <stop offset="0.48" stop-color="#F33569"/>
+      <stop offset="1" stop-color="#A02EC0"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="76" height="76" rx="20" fill="url(#radiance)"/>
+  <g fill="#fff">
+    <path d="M29.5,47 A4,4 0,0 1,37.5,47 V61 A4,4 0,0 1,29.5,61 Z"/>
+    <path d="M42,37 A4.5,4.5 0,0 1,51,37 V64.6 C51,66 52.5,66.8 53.7,66 L70,55.4 Q72.1,54 70,52.6 L57.9,44.7 A4.5,4.5 0,0 1,62.8,37.15 L75.3,45.35 C81.8,49.6 81.8,58.4 75.3,62.65 L56.65,74.8 C50.4,78.9 42,74.5 42,66.8 Z"/>
+  </g>
+</svg>
