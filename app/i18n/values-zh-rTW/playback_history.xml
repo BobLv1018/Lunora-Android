@@ -1,0 +1,16 @@
+<resources>
+    <string name="tab_history">歷史</string>
+    <string name="history_title">播放歷史</string>
+    <string name="history_sign_in">登入音樂服務後，可在這裡查看播放歷史。</string>
+    <string name="history_empty">播放歌曲後，會在這裡顯示紀錄。</string>
+    <string name="history_clear_prompt">清空本機儲存的%1$s播放歷史？</string>
+    <string name="history_load_failed">播放歷史載入失敗</string>
+    <string name="history_local">本機音樂</string>
+    <string name="history_remove_failed">刪除播放紀錄失敗</string>
+    <string name="history_device">瀾音</string>
+    <string name="history_cloud">雲端</string>
+    <string name="history_refresh">重新整理</string>
+    <string name="history_cloud_empty">暫無雲端播放記錄</string>
+    <string name="history_unsupported">此服務暫時僅顯示在瀾音播放過的歌曲。</string>
+    <string name="history_search">搜尋歌曲、歌手或專輯</string>
+</resources>

@@ -1,0 +1,16 @@
+<resources>
+    <string name="tab_history">History</string>
+    <string name="history_title">Play history</string>
+    <string name="history_sign_in">Sign in to a music service to see your play history.</string>
+    <string name="history_empty">Songs will appear here after you play them.</string>
+    <string name="history_clear_prompt">Clear the play history for %1$s on this device?</string>
+    <string name="history_load_failed">Could not load play history.</string>
+    <string name="history_local">Local music</string>
+    <string name="history_remove_failed">Could not remove play history.</string>
+    <string name="history_device">This app</string>
+    <string name="history_cloud">Cloud</string>
+    <string name="history_refresh">Refresh</string>
+    <string name="history_cloud_empty">No recent plays in the cloud.</string>
+    <string name="history_unsupported">Only plays in this app are available for this service.</string>
+    <string name="history_search">Search songs, artists or albums</string>
+</resources>

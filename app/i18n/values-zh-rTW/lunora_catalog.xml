@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lunora_guide_intro">Lunora 把裝置上的歌曲和你常用的音樂服務放在一起。從一首喜歡的歌開始，聆聽類似的音樂，跟著主唱與和聲看歌詞，再把音樂傳到客廳的喇叭。</string>
+    <string name="lunora_guide_title">功能指南</string>
+    <string name="lunora_guide_search">搜尋功能</string>
+    <string name="lunora_guide_hint">試試「和聲」「音質」「耳機」</string>
+    <string name="lunora_guide_clear">清除搜尋</string>
+    <string name="lunora_guide_empty">沒有找到相關功能。試試更短的詞，例如「播放」或「玻璃」。</string>
+    <string name="lunora_guide_close">結束搜尋</string>
+    <string name="lunora_guide_expand">展開</string>
+    <string name="lunora_guide_collapse">收合</string>
+    <string name="lunora_guide_expand_all">全部展開</string>
+    <string name="lunora_guide_collapse_all">全部收合</string>
+    <string name="lunora_guide_open">前往「%1$s」</string>
+    <string name="lunora_guide_credits">開放原始碼授權與致謝</string>
+    <string name="lunora_guide_upstream">上游 Android 專案</string>
+    <string name="account_login_kugou_lite">登入酷狗概念版</string>
+    <string name="provider_switch_kugou_lite">清除概念版的登入狀態後重新掃碼。概念版和酷狗音樂使用不同的權杖。</string>
+    <string name="settings_kugou_lite">酷狗概念版</string>
+    <string name="provider_kugou_lite_daily_vip">領取今日概念版 VIP</string>
+    <string name="provider_kugou_lite_daily_vip_subtitle">官方每日活動，僅在點選時執行</string>
+    <string name="provider_kugou_lite_daily_vip_body">點選後只會向酷狗的每日 VIP 活動申請一次，系統不會自動領取。活動已結束、帳號不符合資格或當日名額已滿時都會失敗。</string>
+    <string name="provider_kugou_lite_daily_vip_claim">確認領取</string>
+    <string name="provider_kugou_lite_daily_vip_done">官方已收到申請，請稍後查看 VIP 狀態確認是否符合資格。</string>
+    <string name="provider_kugou_lite_daily_vip_failed">領取失敗</string>
+    <string name="provider_resolver_configured">已啟用並完成設定，點選可編輯或測試</string>
+    <string name="provider_resolver_unconfigured">尚未啟用或設定未完成，點選可設定</string>
+    <string name="provider_resolver_enabled">啟用此解析服務</string>
+    <string name="provider_resolver_endpoint">服務端點（HTTP 或 HTTPS）</string>
+    <string name="provider_resolver_order">官方音源 → 內建跨平台備援 → Meting → CHKSZ → UNM → 已安裝的 LX 指令碼。啟用第三方音源並完成服務設定後才會發出請求。</string>
+    <string name="provider_resolver_meting_help">輸入完整的 Meting API 端點，例如 /api.php 或 /meting/。直接使用輸入的路徑，結尾不會加上 /api。驗證為選填，支援網易雲音樂、QQ 音樂和酷狗。</string>
+    <string name="provider_resolver_chksz_help">輸入相容 CHKSZ 的伺服器根網址或 /api 端點，以及個人 API 金鑰。支援網易雲音樂、QQ 音樂和酷狗，認證資料保留在這部裝置。</string>
+    <string name="provider_resolver_unm_help">輸入相容 UNM-Server 的 HTTP /match API 伺服器。原本的 UNM HTTP 代理連接埠無法提供 /match API。僅接受網易雲音樂的歌曲 ID。</string>
+    <string name="provider_resolver_servers">UNM 音源順序（以半形逗號分隔）</string>
+    <string name="provider_resolver_test_help">已填入 DJ OKAWARI《Flower Dance》（網易雲音樂 ID %1$s），也可以輸入其他歌曲 ID。只會傳送該 ID 和服務認證資料，不會傳送官方音樂帳號的 Cookie。</string>
+    <string name="provider_resolver_song_id">網易雲音樂歌曲 ID</string>
+    <string name="provider_resolver_invalid">請檢查服務位址、必填的 API 金鑰及歌曲 ID。</string>
+    <string name="provider_resolver_test">測試解析</string>
+    <string name="provider_resolver_testing">測試中…</string>
+    <string name="provider_resolver_test_ok">服務已傳回音訊網址，尚未測試實際播放。</string>
+    <string name="provider_resolver_test_failed">未取得音訊網址。請檢查位址、認證資料、服務通訊協定與歌曲的可用性。</string>
+    <string name="provider_resolver_response_title">服務回應（已隱藏認證資料）</string>
+    <string name="provider_resolver_response_empty">回應為空或僅含空白字元。</string>
+    <string name="provider_resolver_response_non_text">服務傳回非文字內容（%1$s），不顯示二進位資料。</string>
+    <string name="provider_resolver_response_truncated">回應過長，最多顯示 4,096 個字元。</string>
+</resources>

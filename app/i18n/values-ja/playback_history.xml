@@ -1,0 +1,16 @@
+<resources>
+    <string name="tab_history">履歴</string>
+    <string name="history_title">再生履歴</string>
+    <string name="history_sign_in">音楽サービスにログインすると履歴が表示されます。</string>
+    <string name="history_empty">再生した曲がここに表示されます。</string>
+    <string name="history_clear_prompt">この端末の「%1$s」の再生履歴を消去しますか？</string>
+    <string name="history_load_failed">再生履歴を読み込めませんでした。</string>
+    <string name="history_local">ローカル音楽</string>
+    <string name="history_remove_failed">再生履歴を削除できませんでした。</string>
+    <string name="history_device">このアプリ</string>
+    <string name="history_cloud">クラウド</string>
+    <string name="history_refresh">更新</string>
+    <string name="history_cloud_empty">クラウドに再生履歴はありません。</string>
+    <string name="history_unsupported">このサービスではアプリ内の再生履歴のみ表示できます。</string>
+    <string name="history_search">曲名、アーティスト、アルバムを検索</string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vector at xhdpi is 320x180. A single wordmark covers all app locales. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="160dp" android:height="90dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:pathData="M0,0H320V180H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="0" android:startY="30" android:endX="296" android:endY="180">
+                <item android:offset="0" android:color="#211526"/>
+                <item android:offset=".42" android:color="#141326"/>
+                <item android:offset="1" android:color="#27132B"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M60,52H95Q114,52 114,71V109Q114,128 95,128H60Q38,128 38,106V74Q38,52 60,52Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="42" android:startY="54" android:endX="109" android:endY="127">
+                <item android:offset="0" android:color="#FF785F"/>
+                <item android:offset=".48" android:color="#F33569"/>
+                <item android:offset="1" android:color="#A02EC0"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group android:translateX="22" android:translateY="36">
+        <path android:fillColor="#FFFFFF" android:pathData="M29.5,47 A4,4 0,0 1,37.5,47 V61 A4,4 0,0 1,29.5,61 Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M42,37 A4.5,4.5 0,0 1,51,37 V64.6 C51,66 52.5,66.8 53.7,66 L70,55.4 Q72.1,54 70,52.6 L57.9,44.7 A4.5,4.5 0,0 1,62.8,37.15 L75.3,45.35 C81.8,49.6 81.8,58.4 75.3,62.65 L56.65,74.8 C50.4,78.9 42,74.5 42,66.8 Z"/>
+    </group>
+    <path android:strokeWidth="4.8" android:strokeColor="#FFF8FB" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M135,75V106H151 M159,84V98C159,110 176,109 176,97 M176,84V106 M186,84V106 M186,94C186,81 204,79 204,92V106 M222,84A10,11 0,1 1,222,106A10,11 0,1 1,222,84 M240,84V106 M240,95Q240,84 250,84 M266.5,84A9.5,11 0,1 1,266.5,106A9.5,11 0,1 1,266.5,84 M276,84V106"/>
+</vector>

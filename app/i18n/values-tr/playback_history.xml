@@ -1,0 +1,16 @@
+<resources>
+    <string name="tab_history">Geçmiş</string>
+    <string name="history_title">Dinleme geçmişi</string>
+    <string name="history_sign_in">Geçmişinizi görmek için bir müzik hizmetinde oturum açın.</string>
+    <string name="history_empty">Dinlediğiniz şarkılar burada görünür.</string>
+    <string name="history_clear_prompt">Bu cihazdaki %1$s dinleme geçmişi temizlensin mi?</string>
+    <string name="history_load_failed">Dinleme geçmişi yüklenemedi.</string>
+    <string name="history_local">Yerel müzik</string>
+    <string name="history_remove_failed">Dinleme geçmişi silinemedi.</string>
+    <string name="history_device">Uygulama</string>
+    <string name="history_cloud">Bulut</string>
+    <string name="history_refresh">Yenile</string>
+    <string name="history_cloud_empty">Bulutta dinleme geçmişi yok.</string>
+    <string name="history_unsupported">Bu hizmette yalnızca uygulamadaki geçmiş gösterilir.</string>
+    <string name="history_search">Şarkı, sanatçı veya albüm ara</string>
+</resources>

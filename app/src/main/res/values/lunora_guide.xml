@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lunora_guide_intro">Lunora brings your own music and online services together. Start with a favorite, find songs that sound like it, follow lead and backing vocals, then move playback to a speaker.</string>
+    <string name="lunora_guide_title">Feature guide</string>
+    <string name="lunora_guide_search">Search features</string>
+    <string name="lunora_guide_hint">Try lyrics, quality or headphones</string>
+    <string name="lunora_guide_clear">Clear search</string>
+    <string name="lunora_guide_empty">No matching features. Try a shorter term such as audio or glass.</string>
+    <string name="lunora_guide_close">Close search</string>
+    <string name="lunora_guide_expand">Expand</string>
+    <string name="lunora_guide_collapse">Collapse</string>
+    <string name="lunora_guide_expand_all">Expand all</string>
+    <string name="lunora_guide_collapse_all">Collapse all</string>
+    <string name="lunora_guide_open">Open %1$s</string>
+    <string name="lunora_guide_credits">Licenses and credits</string>
+    <string name="lunora_guide_upstream">Upstream Android project</string>
+
+    <!-- Each array starts with a title and a summary, followed by pairs of feature names and descriptions. -->
+    <string-array name="guide_services">
+        <item>Music services and accounts</item>
+        <item>Local files, online services and personal servers</item>
+        <item>Start with local music</item>
+        <item>Choose Local music in Settings → Music services. Grant access to scan the device or add individual music folders. No account is needed.</item>
+        <item>Choose an online service</item>
+        <item>Choose NetEase Cloud Music, QQ Music, Kugou Lite, Qishui, Bilibili, Spotify or YouTube Music. Catalog, sound quality, favorites and downloads vary by service, region and account.</item>
+        <item>Switch accounts and home layouts</item>
+        <item>Sign in, change accounts or sign out for one service at a time. Switching to QQ Music or NetEase lets you adopt its navigation or keep your layout.</item>
+        <item>Connect to Jellyfin</item>
+        <item>Enter your Jellyfin server address and credentials to browse songs, albums and playlists from your server.</item>
+        <item>See your profile</item>
+        <item>Use the avatar or Me tab to see your account. NetEase offers listening charts, QQ Music lists recent plays and playlists, and Kugou Lite has a daily check-in when available.</item>
+    </string-array>
+
+    <string-array name="guide_discover">
+        <item>Home and discovery</item>
+        <item>Song cards, daily picks, Swipe and Heart mode</item>
+        <item>Picks for you</item>
+        <item>Swipe between cards to preview artwork, artists and duration. Tap to play or use More to play next or queue a track. An exclusive source supplies its own recommendations.</item>
+        <item>Playlists, releases and charts</item>
+        <item>Browse playlists, new releases and charts in Home or Discover. In Settings → Content, choose a region and whether to show featured playlists and play counts.</item>
+        <item>Tune Swipe</item>
+        <item>Swipe up to change songs. Choose Mix, Explore or Replay. Snooze a track for 30 days and restore it anytime without changing your favorites.</item>
+        <item>NetEase Heart mode</item>
+        <item>Open Heart at the top of Home. After signing in and liking songs, mix favorites with recommendations. Refresh the batch, try personal radio or find tracks similar to the current one.</item>
+        <item>Service home and side menu</item>
+        <item>The QQ home screen offers recommendations, Swipe, playlists and charts. Open the NetEase menu at the top left for your profile, messages, recent plays and sleep timer.</item>
+    </string-array>
+
+    <string-array name="guide_search">
+        <item>Search and recognition</item>
+        <item>Search across services, open links or identify music</item>
+        <item>Find music</item>
+        <item>Search by song, artist, album or playlist. Browse popular picks, languages, genres and moods. On supported lists, long-press to switch to 3D cards.</item>
+        <item>Combine search results</item>
+        <item>Enable cross-service search in Music services and pick signed-in sources. Exclusive mode limits search and playback to one source.</item>
+        <item>Open a shared link</item>
+        <item>Open supported NetEase links shared to Lunora. Enable clipboard link detection in General to get a prompt before opening a recognized link.</item>
+        <item>Identify music nearby</item>
+        <item>Tap the microphone or open Music recognition. After permission, sample 3, 6 or 9 seconds, or keep listening for several tracks. Results stay visible when you stop.</item>
+        <item>Train on local music</item>
+        <item>After scanning your library, start training in Music recognition. The model learns up to ten minutes per song and saves completed songs. Local matches take priority. Enable offline recognition to keep fingerprints on this device. Clearing the model leaves music and favorites intact.</item>
+        <item>Identify device audio</item>
+        <item>Choose system audio recognition on supported devices and approve screen capture. Apps that block audio capture cannot be identified this way.</item>
+    </string-array>
+
+    <string-array name="guide_library">
+        <item>Library and favorites</item>
+        <item>Album shelf, playlists and shared favorites</item>
+        <item>Browse your collection</item>
+        <item>Browse tracks, albums, artists, playlists or local folders. Tap a song to open the player, or visit an artist or album for more music and details.</item>
+        <item>3D shelves and ordering</item>
+        <item>Swipe the album shelf to browse covers. Long-press supported section titles to switch between a list and 3D cards. Drag movable sections or use Move up and Move down.</item>
+        <item>Organize playlists</item>
+        <item>Search inside a playlist and sort by title, artist, album or original order. Create or rename editable playlists, add, remove or move songs, share, download in batches or analyze ahead.</item>
+        <item>Choose where likes go</item>
+        <item>Likes normally follow the current service. Enable Lunora favorites in Settings → Content to import selected favorites and save future likes from multiple services in one local playlist.</item>
+        <item>Edit track information</item>
+        <item>Use More on a local track to edit its title, artist, album, genre and year. Pick artwork, search online for artwork and lyrics or use recognition to fill in details.</item>
+    </string-array>
+
+    <string-array name="guide_history">
+        <item>History, podcasts and cloud music</item>
+        <item>Revisit daily picks, past plays and episodes</item>
+        <item>Listening history</item>
+        <item>History opens on this device. Local music has its own history, and signed-in services are separate. Search by song, artist or album and remove one entry or clear the selected local history.</item>
+        <item>Cloud history</item>
+        <item>Choose a supported account and refresh the Cloud tab to see history from that platform. Clearing local records leaves cloud history intact.</item>
+        <item>Daily picks archive</item>
+        <item>Open Daily recommendations history in Settings to browse archived daily picks by date and replay an earlier list.</item>
+        <item>NetEase podcasts</item>
+        <item>In Library → Podcasts, revisit shows you heard, see favorites and subscriptions, browse recommended shows, open episode lists and subscribe.</item>
+        <item>NetEase cloud drive</item>
+        <item>Sign in to see space used and track count. Search, upload, refresh, play or remove music in your cloud drive.</item>
+    </string-array>
+
+    <string-array name="guide_player">
+        <item>Player and gestures</item>
+        <item>Mini player, full screen and playback shortcuts</item>
+        <item>Mini player</item>
+        <item>Tap the cover or title to open full screen and pull down to close it. Long-press a docked mini player to seek, skip, like or view the queue. Tap the small arrow to collapse it.</item>
+        <item>Cover and title</item>
+        <item>In General, enable tapping artwork for lyrics and swiping it to change tracks. Tap the title to revisit the source playlist, album or artist when available.</item>
+        <item>Position, volume and favorites</item>
+        <item>Drag to seek or tap the quality badge for available formats. The volume slider can control media volume or player volume, or be hidden. Tap the star or heart to save the current track.</item>
+        <item>Four player shortcuts</item>
+        <item>Open lyrics, comments, devices or the queue. Use More for track actions, sharing, playlists or the sleep timer. Available actions depend on the source.</item>
+        <item>Playback preferences</item>
+        <item>Remember the last player page, allow playback alongside other apps, or let Previous restart the current track after five seconds.</item>
+        <item>Player designs</item>
+        <item>Choose the Apple Music style or classic player under Pages and tabs → Player. You can also change button haptics.</item>
+    </string-array>
+
+    <string-array name="guide_queue">
+        <item>Queue and AutoMix</item>
+        <item>Up next, repeat, transitions and sleep timer</item>
+        <item>Build a queue</item>
+        <item>Play next inserts a track after the current one. Add to queue puts it at the end. View earlier tracks, drag to reorder and optionally save the queue on exit in Playback.</item>
+        <item>Playback modes</item>
+        <item>Play in order, shuffle, repeat the queue or loop one song. Endless playback looks for similar songs when the queue ends. NetEase also offers Heart mode and cloud shuffle.</item>
+        <item>Crossfade</item>
+        <item>In Settings → Playback → AutoMix choose fixed or smart transitions. Adjust preload time, fade length, equal-power, smooth or linear curves, and skip quiet intros.</item>
+        <item>Beat matching and smart queue</item>
+        <item>Use beat analysis to set transition length in bars, limit tempo changes and put similar BPMs together. Set an analysis limit, choose whether to analyze streams and select a fallback.</item>
+        <item>Sleep timer</item>
+        <item>Set a timer from More or the NetEase side menu. Reopen it to see the remaining time and stop time, or cancel it.</item>
+    </string-array>
+
+    <string-array name="guide_sound">
+        <item>Quality, output and EQ</item>
+        <item>Network quality, output engines and sound tuning</item>
+        <item>Quality by network</item>
+        <item>Choose a default quality or set different preferences for Wi-Fi and mobile data. Lossless, surround and master options depend on the track, account and stream supplied.</item>
+        <item>AudioTrack, OpenSL ES and AAudio</item>
+        <item>AudioTrack works with system effects. OpenSL ES provides native PCM output and AAudio is available from Android 8.1. Some effects may be unavailable with native output.</item>
+        <item>Direct and USB exclusive</item>
+        <item>Direct mode tries to match hardware sample rates, pauses AutoMix and falls back if needed. A compatible USB audio device can offer experimental exclusive output in Devices.</item>
+        <item>Equalizer</item>
+        <item>Start with Flat, Bass, Vocal, Treble, Electronic, Rock or Classical. Adjust preamp and individual frequency bands on supported outputs.</item>
+        <item>When a track cannot play</item>
+        <item>In Content, choose whether to look for a match on another service. In Playback, choose whether to skip tracks without a playable source.</item>
+    </string-array>
+
+    <string-array name="guide_lyrics">
+        <item>Synced lyrics and vocal parts</item>
+        <item>Duets, harmonies, translations and sharing</item>
+        <item>Word highlighting</item>
+        <item>Timed lyrics light up as they are sung. For line-timed LRC, estimate timing within each line or try on-device AutoSync in Experimental.</item>
+        <item>Lyric timing for one track</item>
+        <item>Local songs use imported or embedded timing first. When timing is missing, Lunora checks for another local copy with matching title, artists and edition, within 0.2 seconds of the original duration. For a constant delay, open More on the song and adjust Lyric timing offset. Advance late lyrics or delay early lyrics in 0.1 second steps up to 5 seconds. Center the slider to reset. Each file has its own setting.</item>
+        <item>Duets, choruses and harmonies</item>
+        <item>Duets alternate sides and group vocals appear in the center. Detect bracketed backing parts or alternate unmarked singers. Harmony and translation use their own timing when available, with estimates for line-only parts.</item>
+        <item>Assign voices</item>
+        <item>Long-press and select lines to assign left, right, group or backing parts for this song. Select Auto to restore automatic assignment.</item>
+        <item>Translation and romanization</item>
+        <item>Set size, brightness and visibility for each annotation. Show them on the active line or every line. Translations of English lyrics can follow the vocal timing.</item>
+        <item>Find lyrics and adjust timing</item>
+        <item>Match lyrics automatically or with recognition. Adjust timing for lines and optionally for words. Tap a line to seek, resume following after scrolling and show a countdown during breaks.</item>
+        <item>Typography and motion</item>
+        <item>Tune weight, spacing, focus position, blur and dimming, lift by word or character, sustained-note glow, spring motion and trailing lines. Adjust quality, refresh rate or reduce motion.</item>
+        <item>Share a lyric</item>
+        <item>Enable long-press sharing, select the lines you like and share text or make a lyric image.</item>
+    </string-array>
+
+    <string-array name="guide_notifications">
+        <item>Lyrics beyond the player</item>
+        <item>Notifications, Super Island and floating lyrics</item>
+        <item>Lock screen and media controls</item>
+        <item>In Lyrics → System lyrics, choose the current line or song name for the media title. Compatible lock screens, media cards and car displays can follow along.</item>
+        <item>Lyric notification</item>
+        <item>Show artwork, next line and progress. Customize title, subtitle and fallback text. Display only in the background, withdraw on pause or send a test notification.</item>
+        <item>System controls</item>
+        <item>Assign favorite, playback mode or floating lyrics to notification actions. Compatible Xiaomi devices can enable HyperOS Super Island lyrics. The system controls what appears.</item>
+        <item>Floating lyrics</item>
+        <item>Enable Floating lyrics in Lyrics and grant permission when prompted. Adjust size and contrast. Show a translation, romanization or the next line, choose Auto or hide the second line.</item>
+        <item>Skyline lyrics</item>
+        <item>Open Skyline from a song menu for a full-screen lyric view. Choose when the screen stays awake in Appearance.</item>
+    </string-array>
+
+    <string-array name="guide_devices">
+        <item>Headphones, speakers and casting</item>
+        <item>Bluetooth, MiPlay, DLNA and local playback</item>
+        <item>Change audio devices</item>
+        <item>Tap Devices in the player to see the active audio route. Choose the phone, Bluetooth, wired or USB audio, or open the system output panel.</item>
+        <item>Earbud controls</item>
+        <item>Grant Nearby devices access, then open product information in Devices or Playback for compatible Xiaomi, Redmi or Huawei earbuds. See reported battery levels, case charge, model, firmware and connection.</item>
+        <item>Options for your model</item>
+        <item>Available controls include noise cancellation, transparency, tuning, spatial audio, wear detection, low latency, dual connection and gestures. Some models only report status.</item>
+        <item>MiPlay and DLNA</item>
+        <item>Connect your phone and speaker or TV to the same Wi-Fi and scan in Devices. MiPlay requires compatible Xiaomi system services. DLNA needs a supported receiver.</item>
+        <item>Nearby Lunora devices</item>
+        <item>Enable discovery under Lyrics → System lyrics → LAN playback. Pair two Lunora devices with a four-digit PIN to transfer, cast or listen together. Manage known devices, port and PIN there.</item>
+    </string-array>
+
+    <string-array name="guide_social">
+        <item>Comments, sharing and listening together</item>
+        <item>Jump to the moment mentioned in a comment</item>
+        <item>Comments in the player</item>
+        <item>On NetEase or QQ Music, open Comments for top or default sorting, long posts and replies. Tap a recognized timestamp in a comment to hear that moment.</item>
+        <item>Join a discussion</item>
+        <item>Sign in to the service that owns the song to post or reply from the player. The selected platform handles your submission.</item>
+        <item>Share and message</item>
+        <item>Share tracks, playlists, albums and lyric images with other apps. On NetEase, share to your feed or friends, see contacts, read conversations and send messages.</item>
+        <item>NetEase Listen Together</item>
+        <item>Create a room from a song menu or Settings → Listen Together. Share an invitation or paste a link to join. Check members and sync, switch to solo listening or leave the room.</item>
+        <item>More about a track</item>
+        <item>Open More for track details, song information and listening charts where available. On NetEase, you can request fewer recommendations like the current track.</item>
+    </string-array>
+
+    <string-array name="guide_downloads">
+        <item>Downloads and storage</item>
+        <item>Offline music, automatic caching and storage</item>
+        <item>Download tracks or playlists</item>
+        <item>Use a supported song menu to download a track. Select some or all tracks in a playlist and choose quality for batch downloads. Optionally include lyrics in Storage.</item>
+        <item>Manage transfers</item>
+        <item>See pending, active and completed downloads. Pause or resume jobs, browse downloaded playlists, delete in batches and export selected songs where permitted.</item>
+        <item>Cache frequent plays</item>
+        <item>Set a play-count threshold and quality for automatic caching. Reset its counters independently.</item>
+        <item>Review storage</item>
+        <item>Review downloads, playback data, images, analysis and indexes. Limit playback cache size, clear rebuildable data by category or repair download storage. Downloaded tracks have a separate delete action.</item>
+    </string-array>
+
+    <string-array name="guide_style">
+        <item>Appearance, glass and motion</item>
+        <item>Visual styles, animated backgrounds and transitions</item>
+        <item>Page styles</item>
+        <item>Choose Lunora or the Apple Music style in Appearance. Player and lyric designs can be set independently.</item>
+        <item>Liquid glass</item>
+        <item>Preview transparency, refraction, lighting, reflections and touch response against different backgrounds or your own image. Choose persistent or interactive highlights and reset defaults.</item>
+        <item>Soft and frosted glass</item>
+        <item>Soft glass uses HyperOS when available or in-app rendering. Liquid and soft glass remember separate settings. Frosted glass and power saving pause refraction while preserving your adjustments.</item>
+        <item>Player backgrounds</item>
+        <item>Choose flowing artwork colors, a layered lyric backdrop, blurred cover art or a custom photo. Adjust speed, color, brightness, frame rate and mixing effects.</item>
+        <item>Transitions and power use</item>
+        <item>Artwork, titles and controls move together. Choose spring, linear, ease-in-out or quick ease-out transitions. Adjust duration and performance, reduce motion or disable cover animation.</item>
+        <item>Immersive viewing</item>
+        <item>Hide the status bar in full screen, set the lyric controls timeout and choose when the player or lyrics keep the display awake.</item>
+    </string-array>
+
+    <string-array name="guide_tabs">
+        <item>Home, Me and tabs</item>
+        <item>Three navigation designs and launch settings</item>
+        <item>Startup</item>
+        <item>The welcome screen shows your avatar, a greeting, a daily quote and preload progress. Pick its duration, tap to skip and choose a starting page or resume the last one.</item>
+        <item>Customize Home</item>
+        <item>In Pages and tabs → Home, reorder and choose sections and shortcuts. Choose whether the home layout follows QQ Music or NetEase.</item>
+        <item>Bottom tabs</item>
+        <item>Choose floating capsules, QQ Music or NetEase navigation. Reorder tabs and set how many appear. Each docked layout holds 2 to 6 tabs. The capsule keeps search separate.</item>
+        <item>Me and More</item>
+        <item>Me shows your profile. More collects unpinned pages and can be hidden. Choose the default library page, remember the last one and place shortcuts for podcasts, downloads and cloud music.</item>
+    </string-array>
+
+    <string-array name="guide_general">
+        <item>Language, theme and controls</item>
+        <item>Accent, fonts, split screen and gestures</item>
+        <item>Language and fonts</item>
+        <item>Select app and lyric languages independently in General. Download MiSans, use it for lyrics only or use the system font throughout.</item>
+        <item>Themes and accents</item>
+        <item>Follow the system or keep a light or dark theme. Pick a preset accent or enter a HEX color to preview it.</item>
+        <item>Tablet, landscape and split screen</item>
+        <item>In split mode position navigation and the mini player separately along a side or in a corner. Keep the bottom bar expanded while scrolling if preferred.</item>
+        <item>Swipes and haptics</item>
+        <item>Choose whether a full swipe right plays a track next or adds it to the queue. General haptics and player button feedback have separate controls.</item>
+    </string-array>
+
+    <string-array name="guide_plugins">
+        <item>Sources and plugins</item>
+        <item>Exclusive sources, permissions and diagnostics</item>
+        <item>Import a source</item>
+        <item>Read the third-party source terms in Music services. Import compatible LX Music scripts from files or links and remove individual sources. Use trusted sources only.</item>
+        <item>Use one source</item>
+        <item>Choose Only use this source to use its recommendations, search and playback. Tap again to exit. The source determines available features.</item>
+        <item>Manage plugins</item>
+        <item>Check author, version, signing and permissions before installing or updating. Supported plugins can be the primary source, join search, connect to a NAS or add extensions. Manage accounts and access individually.</item>
+        <item>Diagnostics and removal</item>
+        <item>Inspect status and diagnostics, disable or uninstall a plugin, and decide whether to remove saved credentials and data.</item>
+        <item>Resolver services</item>
+        <item>Manage compatible resolvers in third-party source settings. Set an endpoint, test a response, enable or clear a configuration. Use only authorized services.</item>
+    </string-array>
+
+    <string-array name="guide_labs">
+        <item>Experimental features</item>
+        <item>AutoSync, lyric bindings and local controls</item>
+        <item>On-device AutoSync</item>
+        <item>Download a supported language model to align line-timed lyrics with audio on the device. Review sizes, status and updates. Japanese also needs pronunciation support and a dictionary.</item>
+        <item>Keep a lyric match</item>
+        <item>Enable automatic matching first, then keep the selected lyrics associated with a track. Clear bindings to retry when a different recording was matched.</item>
+        <item>Audio accounts and Bilibili</item>
+        <item>Manage a secondary account for playback audio. With Bilibili selected, try lyric alignment, clear saved audio matches or adjust network routing for mobile data.</item>
+        <item>CLI and local MCP</item>
+        <item>CLI supports status, search and player commands from an authorized ADB shell. Local MCP lets compatible clients on this device control playback. Both are off by default. Keep the token private.</item>
+    </string-array>
+
+    <string-array name="guide_privacy">
+        <item>Privacy, logs and licenses</item>
+        <item>Data, troubleshooting and credits</item>
+        <item>Privacy and permissions</item>
+        <item>Library data and preferences are stored on this device. Online features make requests to selected services. Sign out in Music services and manage microphone, notifications, nearby devices and media permissions in Android.</item>
+        <item>Remote compatibility</item>
+        <item>Choose whether to allow remote compatibility data in the privacy page. Check its source, version and affected platforms, run a manual check or restore built-in values.</item>
+        <item>App logs</item>
+        <item>In Settings → App logs, filter live records by normal, warning, error or crash. Search, open details and export records. Review them before sharing.</item>
+        <item>Versions and licensing</item>
+        <item>Find your version at the top and expand Licenses and credits below for upstream projects and components. The privacy page lists accepted document versions and third-party source terms.</item>
+    </string-array>
+</resources>
