@@ -35,6 +35,7 @@ class MeloXUpdateClient(
     context: Context? = null,
     private val httpClient: OkHttpClient = MeloXHttpClient.shared,
     routing: MeloXGitHubRouting? = null,
+    private val alternate: Boolean = context?.packageName == "com.kugou.android",
 ) {
     private val routing = routing ?: context?.let { MeloXGitHubRouting(it, httpClient) }
 
@@ -60,7 +61,8 @@ class MeloXUpdateClient(
         }
         for (source in sources) {
             val request = Request.Builder()
-                .url(router.routedUrl(source, MeloXGitHubRouting.UpdateManifestUrl))
+                .url(router.routedUrl(source, if (alternate) MeloXGitHubRouting.UpdateManifestUrl
+                    .replace("/update.json", "/update-kugou.json") else MeloXGitHubRouting.UpdateManifestUrl))
                 .header("Accept", "application/json")
                 .header("User-Agent", "MeloX-Android")
                 .build()
@@ -153,6 +155,8 @@ class MeloXUpdateClient(
             "更新清单格式错误"
         }
         val apkUrl = value.optString("apkUrl").trim().takeIf(String::isNotBlank)
+        require(pageUrl.startsWith(ReleasePagePrefix + "tag/kugou-") == alternate)
+        require(apkUrl == null || matchesPackage(apkUrl, version))
         require(apkUrl == null || apkUrl.startsWith("https://github.com/BobLv1018/Lunora-Android/releases/download/")) {
             "更新下载地址不受信任"
         }
@@ -168,6 +172,14 @@ class MeloXUpdateClient(
         )
     }
 
+    // Older standard builds accept any APK on a numeric tag, so never publish
+    // the alternate package under a tag that matches the old version regex.
+    private fun matchesPackage(url: String, version: String): Boolean =
+        if (alternate) {
+            val number = version.removePrefix("v")
+            url == ReleaseDownloadPrefix + "kugou-v$number/Lunora-$number-kugou-arm.apk"
+        } else !url.startsWith(ReleaseDownloadPrefix + "kugou-") && !url.endsWith("-kugou-arm.apk")
+
     internal fun parseReleases(body: String): MeloXRelease? {
         val releases = JSONArray(body)
         return (0 until releases.length())
@@ -175,17 +187,20 @@ class MeloXUpdateClient(
             .mapNotNull(releases::optJSONObject)
             .filterNot { it.optBoolean("draft", false) || it.optBoolean("prerelease", false) }
             .mapNotNull { value ->
-                val tag = value.optString("tag_name").trim()
+                val rawTag = value.optString("tag_name").trim()
+                if (alternate != rawTag.startsWith("kugou-")) return@mapNotNull null
+                val tag = rawTag.removePrefix("kugou-")
                 val parts = versionParts(tag) ?: return@mapNotNull null
                 val pageUrl = value.optString("html_url").trim()
-                if (!pageUrl.startsWith(ReleasePagePrefix)) return@mapNotNull null
+                if (pageUrl != ReleasePagePrefix + "tag/" + rawTag) return@mapNotNull null
                 // Do not replace a working release with a source-only tag or a third-party download.
                 val asset = value.optJSONArray("assets")?.let { assets ->
                     (0 until assets.length()).asSequence()
                         .mapNotNull(assets::optJSONObject)
                         .firstOrNull {
                             it.optString("name").endsWith(".apk", ignoreCase = true) &&
-                                it.optString("browser_download_url").trim().startsWith(ReleaseDownloadPrefix)
+                                it.optString("browser_download_url").trim().startsWith(ReleaseDownloadPrefix) &&
+                                matchesPackage(it.optString("browser_download_url").trim(), tag)
                         }
                 } ?: return@mapNotNull null
                 val apkUrl = asset.optString("browser_download_url").trim()

@@ -20,7 +20,6 @@ object BilibiliSessionStore {
     private const val PreferencesName = "melox_bilibili_session"
     private const val KeyCookie = "cookie"
     private const val KeyRevision = "revision"
-    private val RequiredNames = setOf("SESSDATA", "bili_jct", "DedeUserID")
 
     fun read(context: Context): BilibiliSession = parse(
         context.applicationContext.getSharedPreferences(PreferencesName, Context.MODE_PRIVATE)
@@ -65,18 +64,16 @@ object BilibiliSessionStore {
         }
         if (clearWebCookies && names.isNotEmpty()) runCatching {
             CookieManager.getInstance().let { manager ->
-                listOf("https://www.bilibili.com/", "https://passport.bilibili.com/", "https://bilibili.com/").forEach { domain ->
+                listOf("https://m.bilibili.com/", "https://www.bilibili.com/", "https://passport.bilibili.com/", "https://bilibili.com/").forEach { domain ->
                     names.forEach { manager.setCookie(domain, "$it=; Max-Age=0; Path=/") }
                 }
+                names.forEach { manager.setCookie("https://www.bilibili.com/", "$it=; Max-Age=0; Domain=.bilibili.com; Path=/; Secure") }
                 manager.flush()
             }
         }
     }
 
-    fun hasRequiredCookies(cookie: String): Boolean {
-        val names = cookie.split(';').map { it.substringBefore('=').trim() }.toSet()
-        return RequiredNames.all(names::contains)
-    }
+    fun hasRequiredCookies(cookie: String): Boolean = parse(cookie).isLoggedIn
 
     fun revision(context: Context): Long = context.applicationContext
         .getSharedPreferences(PreferencesName, Context.MODE_PRIVATE).getLong(KeyRevision, 0L)

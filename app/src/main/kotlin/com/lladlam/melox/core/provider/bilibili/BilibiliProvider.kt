@@ -31,10 +31,31 @@ class BilibiliProvider(
      */
     private val directedTrafficProvider: () -> Boolean = { false },
     private val context: Context? = null,
-) : MusicProvider, SearchCapability, PlaybackCapability, UserLibraryCapability, PlaylistCapability {
+) : MusicProvider, SearchCapability, PlaybackCapability, UserLibraryCapability, PlaylistCapability, HomeFeedCapability {
     override val source = MusicSource.Bilibili
     override val displayName = source.displayName
-    override val capabilities = setOf(MusicCapability.Search, MusicCapability.Playback, MusicCapability.Library, MusicCapability.Playlists)
+    override val capabilities = setOf(MusicCapability.Search, MusicCapability.Playback, MusicCapability.Library, MusicCapability.Playlists, MusicCapability.HomeRecommendations)
+
+    override suspend fun homeFeed(playlistLimit: Int, newSongLimit: Int, rankingLimit: Int): MusicHomeFeed {
+        if (newSongLimit <= 0) return MusicHomeFeed()
+        // Public music chart includes the first CID, uploader, artwork and views.
+        // Never resolve every video separately while composing the home screen.
+        val rows = get("/x/web-interface/ranking/v2", mapOf("rid" to "3", "type" to "all"))
+            .data().optJSONArray("list") ?: throw IOException("B 站音乐区暂未返回榜单")
+        val songs = rows.objects().asSequence()
+            .filter { it.optLong("cid") > 0 && it.optString("bvid").matches(VideoId) &&
+                it.optString("title").isNotBlank() && it.optJSONObject("stat")?.optLong("view")?.let { n -> n > 0 } == true }
+            .sortedByDescending { it.getJSONObject("stat").optLong("view") }
+            .distinctBy { it.getString("bvid") }
+            .take(newSongLimit.coerceAtMost(100))
+            .map { row ->
+                mapTrack(row, row.getString("bvid"), row.getLong("cid"), row.optLong("aid"), 1,
+                    owner = row.optJSONObject("owner")?.optString("name"),
+                    durationMs = row.optLong("duration").takeIf { it > 0 && row.optInt("videos", 1) == 1 }?.times(1000))
+            }.toList()
+        if (songs.isEmpty()) throw IOException("暂时没有可用的音乐区作品，请稍后刷新")
+        return MusicHomeFeed(newSongs = songs)
+    }
 
     internal fun recentPlays(): List<RecentPlay> {
         check(sessionProvider().isLoggedIn)
@@ -53,6 +74,13 @@ class BilibiliProvider(
         }
     }
 
+    internal fun membership(): com.lladlam.melox.core.account.AccountMembership? {
+        val session = sessionProvider()
+        if (!session.isLoggedIn) return null
+        val data = cachedGet("account", "/x/web-interface/nav", emptyMap(), BilibiliApiCache.Account).data()
+        return com.lladlam.melox.core.account.bilibiliMembership(data, session.userId)
+    }
+
     override suspend fun accountSummary(): MusicAccountSummary? {
         val session = sessionProvider()
         if (!session.isLoggedIn) return null
@@ -66,8 +94,8 @@ class BilibiliProvider(
             mid,
             data?.optString("uname").orEmpty().ifBlank { "Bilibili 用户 $mid" },
             secure(data?.optString("face").orEmpty()),
-            membership = if (data?.optInt("vipStatus") == 1 ||
-                data?.optJSONObject("vip")?.optInt("status") == 1) "大会员" else null,
+            membership = data?.let { com.lladlam.melox.core.account.bilibiliMembership(it, session.userId) }
+                ?.takeIf { it.visibleAt(System.currentTimeMillis()) }?.let { if (it.superVip) "超级大会员" else "大会员" },
         )
     }
 
@@ -284,7 +312,11 @@ class BilibiliProvider(
             addAudio(data.optJSONObject("dash")?.optJSONObject("flac")?.opt("audio"))
             addAudio(data.optJSONObject("dash")?.optJSONObject("dolby")?.optJSONArray("audio"))
         }.distinctBy { it.id to it.urls }
-            .filter { it.id in SafeAndroidAudioIds }
+            .filter { it.id in SafeAndroidAudioIds &&
+                (it.id != 30251 || (quality == AudioQualityTier.HiResolution || quality == AudioQualityTier.Master) &&
+                    sessionProvider().isLoggedIn && (context == null || runCatching {
+                        androidx.media3.decoder.ffmpeg.FfmpegLibrary.supportsFormat("audio/flac")
+                    }.getOrDefault(false))) }
         val selected = quality.bilibiliAudioPreference()
             .firstNotNullOfOrNull { preferredId ->
                 val group = candidates.filter { it.id == preferredId }
@@ -318,7 +350,7 @@ class BilibiliProvider(
             requestedQuality = quality,
             actualQuality = selected.id.bilibiliTier(),
             bitrate = selected.bandwidth,
-            format = selected.mime,
+            format = if (selected.id == 30251) "flac" else selected.mime,
             expiresAtEpochMs = BilibiliApiCache.playbackExpiry(mediaUrl),
         )
     }
@@ -354,8 +386,7 @@ class BilibiliProvider(
             artworkUrl = secure(pic.orEmpty().ifBlank { item.optString("pic").ifBlank { item.optString("cover") } }),
             durationMs = durationMs ?: parseDuration(item.optString("duration")), availability = TrackAvailability.Playable,
             providerMetadata = ProviderTrackMetadata.Bilibili(bvid, cid, aid.takeIf { it > 0 }, page),
-            bestQuality = AudioQualityTier.High,
-            bestBitrate = 192_000,
+            // The playurl response, not the catalogue, determines the available tier.
         )
     }
 
@@ -483,7 +514,8 @@ class BilibiliProvider(
 
     companion object {
         const val UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36"
-        private val SafeAndroidAudioIds = setOf(30216, 30232, 30280, 30250)
+        private val VideoId = Regex("BV[0-9A-Za-z]{10}")
+        private val SafeAndroidAudioIds = setOf(30216, 30232, 30280, 30250, 30251)
         fun cleanTitle(value: String) = value.replace(Regex("</?em[^>]*>", RegexOption.IGNORE_CASE), "").trim()
         fun parseDuration(value: String): Long? {
             val parts = value.trim().split(':').mapNotNull(String::toLongOrNull)
@@ -509,15 +541,13 @@ private fun AudioQualityTier.bilibiliAudioPreference() = when (this) {
     AudioQualityTier.Standard -> listOf(30216)
     AudioQualityTier.High -> listOf(30232, 30216)
     AudioQualityTier.Lossless -> listOf(30280, 30232, 30216)
-    // Android's platform FLAC decoder can expose only a 32 KiB input buffer.
-    // Bilibili 96 kHz 30251 frames exceed it and put Media3 in a fatal state.
-    AudioQualityTier.HiResolution, AudioQualityTier.Master -> listOf(30280, 30232, 30216)
+    AudioQualityTier.HiResolution, AudioQualityTier.Master -> listOf(30251, 30280, 30232, 30216)
     AudioQualityTier.Immersive -> listOf(30250, 30280, 30232, 30216)
 }
 private fun Int.bilibiliTier() = when (this) {
     30250 -> AudioQualityTier.Immersive
     30251 -> AudioQualityTier.HiResolution
-    30280 -> AudioQualityTier.Lossless
+    30280 -> AudioQualityTier.High
     30232 -> AudioQualityTier.High
     else -> AudioQualityTier.Standard
 }

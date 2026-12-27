@@ -64,6 +64,13 @@ private suspend fun fetchBadge(app: Context, source: MusicSource): Pair<AccountM
             }
             state to "QQ 音乐 VIP"
         }
+        MusicSource.Bilibili -> {
+            val session = com.lladlam.melox.core.provider.bilibili.BilibiliSessionStore.read(app)
+            val provider = com.lladlam.melox.core.provider.bilibili.BilibiliProvider({ session }, http,
+                apiCache = com.lladlam.melox.core.provider.bilibili.BilibiliApiCache.shared(app),
+                sessionRevisionProvider = { com.lladlam.melox.core.provider.bilibili.BilibiliSessionStore.revision(app) })
+            provider.membership() to "大会员"
+        }
         else -> {
             val provider = MeloXMusicProviders.create(app).require(source) as? UserLibraryCapability
             val label = provider?.accountSummary()?.membership
@@ -116,15 +123,25 @@ internal fun serviceMembership(source: MusicSource, revision: Int = 0, fallback:
                 wallTime = System.currentTimeMillis()
                 withContext(Dispatchers.IO) { attempt { slot.refresh(app, source, epoch) } }
                 wallTime = System.currentTimeMillis()
-                if (source != MusicSource.QQMusic && source != MusicSource.Netease) break
+                if (source != MusicSource.QQMusic && source != MusicSource.Netease && source != MusicSource.Bilibili) break
                 val entry = slot.state.value?.takeIf { it.epoch == epoch } ?: break
                 val due = entry.retryAt - SystemClock.elapsedRealtime()
-                val expiry = entry.status?.expiresAt?.minus(wallTime)?.takeIf { it > 0L }
+                val expiry = listOfNotNull(entry.status?.expiresAt, entry.status?.superUntil)
+                    .filter { it > wallTime }.minOrNull()?.minus(wallTime)
                 delay(minOf(due, expiry ?: due).coerceAtLeast(1000L))
             }
         }
     }
     val entry = latest?.takeIf { it.epoch == epoch }
     val status = entry?.status ?: return fallback
-    return entry.label?.takeIf { status.visibleAt(wallTime) }
+    if (!status.visibleAt(wallTime)) return null
+    if (status.superVip && (status.superUntil == null || status.superUntil > wallTime)) {
+        return when (source) {
+            MusicSource.Bilibili -> "超级大会员"
+            MusicSource.QQMusic -> "QQ 音乐 SVIP"
+            MusicSource.Netease -> "网易云 SVIP"
+            else -> entry.label
+        }
+    }
+    return entry.label
 }

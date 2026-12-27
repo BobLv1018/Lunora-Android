@@ -1962,27 +1962,29 @@ class MeloXPlaybackService : MediaSessionService(), MeloXLanHost {
                 eventListener: AudioRendererEventListener,
                 out: ArrayList<Renderer>,
             ) {
-                super.buildAudioRenderers(
-                    context,
-                    // Force OFF: with the extension mode ON, DefaultRenderersFactory
-                    // reflectively finds androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer
-                    // on the classpath (the Jellyfin artifact) and adds it too, which
-                    // would decode every format twice. The renderer is added explicitly
-                    // below instead.
-                    DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF,
-                    QtiFlacDecoderWorkaround.mediaCodecSelector,
-                    enableDecoderFallback,
-                    audioSink,
-                    eventHandler,
-                    eventListener,
-                    out,
-                )
-                // Software fallback after the platform decoders: only takes formats
-                // no MediaCodec decoder handles, e.g. FLAC once the broken QTI
-                // decoder is hidden. Android 8.1 and older are the only affected
-                // versions; avoid constructing (and loading the native library for)
-                // this renderer on newer devices.
-                if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.O_MR1) {
+                // High-rate FLAC inside MP4 can exceed the platform's 32 KiB input buffer.
+                // Prefer the bundled decoder only for these streams. Keep direct FLAC files
+                // and other codecs on the existing platform path.
+                val softwareFlac = runCatching {
+                    androidx.media3.decoder.ffmpeg.FfmpegLibrary.supportsFormat("audio/flac")
+                }.getOrDefault(false)
+                out.add(object : androidx.media3.exoplayer.audio.MediaCodecAudioRenderer(
+                    context, getCodecAdapterFactory(), QtiFlacDecoderWorkaround.mediaCodecSelector,
+                    enableDecoderFallback, eventHandler, eventListener, audioSink,
+                ) {
+                    override fun supportsFormat(
+                        selector: MediaCodecSelector, format: androidx.media3.common.Format,
+                    ): Int {
+                        if (softwareFlac && format.sampleMimeType == "audio/flac" && format.drmInitData == null &&
+                            (format.containerMimeType == "audio/mp4" || format.containerMimeType == "video/mp4" ||
+                                format.containerMimeType == null && format.sampleRate > 48000)) {
+                            return androidx.media3.exoplayer.RendererCapabilities.create(
+                                androidx.media3.common.C.FORMAT_UNSUPPORTED_SUBTYPE)
+                        }
+                        return super.supportsFormat(selector, format)
+                    }
+                })
+                if (softwareFlac || Build.VERSION.SDK_INT <= Build.VERSION_CODES.O_MR1) {
                     out.add(FfmpegAudioRenderer(eventHandler, eventListener, audioSink))
                 }
             }

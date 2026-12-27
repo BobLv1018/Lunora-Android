@@ -1123,7 +1123,7 @@ private fun ProviderHomeDataScreen(
                 currentCoroutineContext().ensureActive()
                 if (com.lladlam.melox.core.music.provider.ProviderAccountChanges.current(source) != owner) return@onSuccess
                 if (source == MusicSource.Local && requestedRevision != LocalLibraryRevision.revision.value) return@onSuccess
-                val keepFirst = source == MusicSource.QQMusic && !feed?.newSongs.isNullOrEmpty() && feedResult?.newSongs.isNullOrEmpty()
+                val keepFirst = (source == MusicSource.QQMusic || source == MusicSource.Bilibili) && !feed?.newSongs.isNullOrEmpty() && feedResult?.newSongs.isNullOrEmpty()
                 feed = if (keepFirst) feedResult?.copy(newSongs = feed!!.newSongs) ?: feed else feedResult
                 if (qqScope != null && feedResult != null && feedResult.newSongs.isNotEmpty()) {
                     launch { runCatching { NeteaseLibraryCache(context).saveQQNewSongs(qqScope, feedResult.newSongs) }.onUiFailure { } }
@@ -1208,7 +1208,12 @@ private fun ProviderHomeDataScreen(
                 } else null
                 if (!qqHome && playlists != null) add(playlists)
                 if (value.newSongs.isNotEmpty() && (!qqHome || MeloXSettingsRuntime.homeNewSongsEnabled)) {
-                    add(HomeBlock.Tracks(stringResource(R.string.home_for_you), stringResource(R.string.home_new_songs), value.newSongs.map { DiscoveryTrack.Provider(it) }))
+                    val bili = source == MusicSource.Bilibili
+                    add(HomeBlock.Tracks(
+                        if (bili) "音乐区热播" else stringResource(R.string.home_for_you),
+                        if (bili) "B 站 · 按播放量排序" else stringResource(R.string.home_new_songs),
+                        value.newSongs.map { DiscoveryTrack.Provider(it) },
+                    ))
                 }
                 if (qqHome && playlists != null) add(playlists)
                 if (provider is RankingCapability && value.rankings.isNotEmpty()) {
@@ -1362,6 +1367,7 @@ private fun MeloXHomeLayout(
         onRefresh()
     }
     val recommendationLabel = when {
+        source == MusicSource.Bilibili && script == null -> "B 站音乐区热播"
         script == null -> "来自${source.displayName}"
         directTracks.isNotEmpty() -> "来自${script.label}"
         else -> "${script.label} · ${source.displayName}曲库"

@@ -90,7 +90,7 @@ class BilibiliApiCache private constructor(context: Context) {
     private fun fileFor(key: String) = File(directory, sha256(key) + ".json")
 
     companion object {
-        val Account = Policy(5 * 60_000L, 30 * 60_000L)
+        val Account = Policy(2 * 60_000L)
         val Folders = Policy(2 * 60_000L, 15 * 60_000L)
         val FolderDetail = Policy(2 * 60_000L, 10 * 60_000L)
         val View = Policy(6 * 60 * 60_000L, 24 * 60 * 60_000L)

@@ -24,4 +24,16 @@ class StableReleaseTest {
         assertFalse(client.isNewer(next.version, "0.10.34"))
         assertEquals("$base/download/v0.10.34/Lunora.apk", next.apkUrl)
     }
+
+    @Test fun alternateHasSeparateTagsAndAssets() {
+        val alt = MeloXUpdateClient(alternate = true)
+        val special = release("kugou-v0.10.35")
+        val list = JSONArray().put(special).put(release("v0.10.34"))
+        assertNull(alt.parseReleases(list.toString()))
+        val name = "Lunora-0.10.35-kugou-arm.apk"
+        special.getJSONArray("assets").getJSONObject(0).put("name", name)
+            .put("browser_download_url", "$base/download/kugou-v0.10.35/$name")
+        assertEquals("v0.10.35", alt.parseReleases(list.toString())?.version)
+        assertEquals("v0.10.34", client.parseReleases(list.toString())?.version)
+    }
 }

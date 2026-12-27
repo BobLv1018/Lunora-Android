@@ -1881,6 +1881,7 @@ private fun ExperimentalSettings(context: android.content.Context, source: Music
     }
 
     if (source == MusicSource.Bilibili) {
+        SettingsInfoCard("登录 B 站后可在播放音质中选择 Hi-Res。仅在当前账号有权限且作品提供高解析音轨时使用，否则自动选择可用音质。")
         SettingsGlassGroup {
             SettingsExternalToggleRow(
                 title = stringResource(R.string.settings_bilibili_align),

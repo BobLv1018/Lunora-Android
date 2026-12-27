@@ -19,12 +19,18 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 internal fun BoxScope.AvatarMembership(source: MusicSource) {
-    if (source != MusicSource.QQMusic && source != MusicSource.Netease) return
     val label = serviceMembership(source) ?: return
+    val text = when {
+        label.contains("超级大会员") -> "SVIP"
+        label.contains("大会员") -> "大会员"
+        label.contains("SVIP", ignoreCase = true) || label.contains("超级") -> "SVIP"
+        label == "Premium" -> "PRE"
+        else -> "VIP"
+    }
     Text(
-        "VIP",
+        text,
         Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 1.dp)
-            .background(Color(0xFFFFE2A6), CircleShape)
+            .background(if (source == MusicSource.Bilibili) Color(0xFFFFC9DE) else Color(0xFFFFE2A6), CircleShape)
             .padding(horizontal = 4.dp, vertical = 1.dp)
             .semantics { contentDescription = label },
         color = Color(0xFF573007), fontSize = 9.sp, lineHeight = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,

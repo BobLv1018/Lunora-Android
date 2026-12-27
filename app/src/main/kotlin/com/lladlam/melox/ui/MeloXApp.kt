@@ -310,7 +310,7 @@ enum class AppTab(@StringRes val titleRes: Int) {
 
 internal fun availableRootTabs(selectedSource: MusicSource, usingDock: Boolean): List<AppTab> =
     (if (selectedSource == MusicSource.Bilibili) {
-        listOf(AppTab.Swipe, AppTab.Library, AppTab.History, AppTab.Settings)
+        listOf(AppTab.Home, AppTab.Swipe, AppTab.Library, AppTab.History, AppTab.Settings)
     } else if (usingDock) AppTab.entries else MeloXSettingsRuntime.tabOrder.mapNotNull { runCatching { AppTab.valueOf(it) }.getOrNull() })
         .filter {
             when (it) {
