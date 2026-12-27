@@ -64,6 +64,14 @@ add_definitions(-DHAVE_CONFIG_H
 
 add_library(melox_ja_g2p SHARED ja_g2p.cpp ja_g2p_jni.cpp ${MELOX_SOURCES})
 target_include_directories(melox_ja_g2p PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+# MeCab includes __FILE__ in its diagnostics. Keep build-machine paths out of the APK.
+if(ANDROID AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    target_compile_options(melox_ja_g2p PRIVATE "-fmacro-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=src/Lunora-Android/app/src/main/cpp")
+    if(CMAKE_HOST_WIN32)
+        string(REPLACE "/" "\\" MELOX_WINDOWS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
+        target_compile_options(melox_ja_g2p PRIVATE "-fmacro-prefix-map=${MELOX_WINDOWS_ROOT}=src/Lunora-Android/app/src/main/cpp")
+    endif()
+endif()
 
 if(ANDROID)
     find_package(oboe REQUIRED CONFIG)
