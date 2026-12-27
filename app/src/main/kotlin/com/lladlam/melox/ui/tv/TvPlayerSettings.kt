@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -61,7 +62,10 @@ internal fun TvPlayerSettings(state: MeloXPlaybackUiState, palette: ArtworkDynam
     val first = remember { FocusRequester() }
     val colors = MaterialTheme.colorScheme
     val foreground = colors.onSurface
-    LaunchedEffect(Unit) {
+    var tabsPlaced by remember { mutableStateOf(false) }
+    val windowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(tabsPlaced, windowFocused) {
+        if (!tabsPlaced || !windowFocused) return@LaunchedEffect
         repeat(6) {
             withFrameNanos { }
             if (tabs[tab.ordinal].tryFocus()) return@LaunchedEffect
@@ -81,13 +85,13 @@ internal fun TvPlayerSettings(state: MeloXPlaybackUiState, palette: ArtworkDynam
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                         val minTab = 32.dp + with(androidx.compose.ui.platform.LocalDensity.current) { 32.sp.toDp() }
                         val width = maxOf(minTab, (maxWidth - 8.dp * (PlayerTab.entries.size - 1)) / PlayerTab.entries.size)
-                        Row(Modifier.horizontalScroll(rememberScrollState()).focusGroup(),
+                        Row(Modifier.horizontalScroll(rememberScrollState()).focusGroup().onGloballyPositioned { tabsPlaced = true },
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PlayerTab.entries.forEach { current ->
                                 TvAction(current.title, Modifier.width(width).focusRequester(tabs[current.ordinal])
-                                .focusProperties { down = first }
-                                .onFocusChanged { if (it.isFocused) tab = current },
-                                selected = tab == current) {
+                                    .focusProperties { down = first }
+                                    .onFocusChanged { if (it.isFocused) tab = current },
+                                    selected = tab == current) {
                                     if (tab == current) first.tryFocus() else tab = current
                                 }
                             }

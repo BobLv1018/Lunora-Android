@@ -281,7 +281,7 @@ internal class MeloXLanPreferences(context: Context) {
         set(value) { prefs.edit().putString("device_name", value.trim()).apply() }
 
     var enabled: Boolean
-        get() = prefs.getBoolean("enabled", true)
+        get() = prefs.getBoolean("enabled", false)
         set(value) = prefs.edit().putBoolean("enabled", value).apply()
 
     var port: Int

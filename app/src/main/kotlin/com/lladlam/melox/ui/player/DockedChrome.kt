@@ -56,6 +56,7 @@ import com.lladlam.melox.ui.glass.LocalBottomBarLuminanceLayer
 import com.lladlam.melox.ui.glass.glassProfile
 import com.lladlam.melox.ui.glass.liquidEnabled
 import com.lladlam.melox.ui.glass.navigationGlass
+import com.lladlam.melox.ui.glass.navigationSlotDrag
 import com.lladlam.melox.ui.glass.staticTabTint
 import com.lladlam.melox.ui.glass.liquidPress
 import com.lladlam.melox.ui.glass.meloXLiquidBottomBar
@@ -360,7 +361,7 @@ internal fun DockedChrome(
                                 caption = { i -> DockCaption(label(i), i == active, tabInk(i)) },
                             ) { i -> DockGlyph(symbolAt(i), i == active, tabInk(i)) }
                         }
-                    } else Row(bar) {
+                    } else Row(bar.navigationSlotDrag(pinned.size, select = pick)) {
                         pinned.forEachIndexed { i, name ->
                             key(name) {
                                 DockTab(label(i), symbolAt(i), i == active, ink,

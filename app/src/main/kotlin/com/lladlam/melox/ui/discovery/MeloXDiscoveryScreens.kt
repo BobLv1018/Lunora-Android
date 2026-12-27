@@ -1254,9 +1254,7 @@ private fun ProviderHomeDataScreen(
                 //   非空库时拼出「…扫描本机」；null」挂在列表底部（用户报障）。改成整体判断。
                 error = if (source == MusicSource.Local) {
                     if (blocks.isNullOrEmpty()) {
-                        error ?: "还没有本地音乐。去「设置 → 音源管理」添加音乐目录，" +
-                            "或在「设置 → 音源管理」的本地音乐库区域点「扫描本机」；" +
-                            "也可以在资料库页点「去授权」允许读取音频文件。"
+                        error ?: "本地曲库还是空的。请先允许读取音频，再在音乐服务里扫描本机或添加音乐目录。"
                     } else {
                         error
                     }
@@ -2885,7 +2883,13 @@ private fun EmptyOrLoading(loading: Boolean, error: String?) {
     ) {
         item {
             if (loading) CircularProgressIndicator(color = Accent)
-            else Text(error ?: stringResource(R.string.melox_state_empty), color = MaterialTheme.colorScheme.onBackground.copy(alpha = .5f))
+            else Text(
+                error ?: stringResource(R.string.melox_state_empty),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp).widthIn(max = 480.dp),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = .7f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                lineHeight = 23.sp,
+            )
         }
     }
 }

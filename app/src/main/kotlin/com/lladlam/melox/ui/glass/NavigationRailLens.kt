@@ -8,10 +8,52 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import com.qyin.liquidglass.GlassMotion
 import com.qyin.liquidglass.GlassStrip
 import com.qyin.liquidglass.compose.glassDrag
 import com.qyin.liquidglass.compose.rememberGlass
+
+// Keep drag selection available with soft glass and on devices without refraction.
+// Taps belong to the child tabs. A cancel, cross-axis scroll or second finger never selects.
+@Composable
+internal fun Modifier.navigationSlotDrag(count: Int, vertical: Boolean = false, select: (Int) -> Unit): Modifier {
+    val commit by rememberUpdatedState(select)
+    return pointerInput(count, vertical) {
+        if (count < 2) return@pointerInput
+        awaitEachGesture {
+            val down = awaitFirstDown(false, PointerEventPass.Initial)
+            if (down.isConsumed) return@awaitEachGesture
+            val length = if (vertical) size.height else size.width
+            if (length <= 0) return@awaitEachGesture
+            var dragging = false
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.singleOrNull() ?: break
+                if (change.isConsumed || change.id != down.id) break
+                val delta = change.position - down.position
+                val along = kotlin.math.abs(if (vertical) delta.y else delta.x)
+                val across = kotlin.math.abs(if (vertical) delta.x else delta.y)
+                if (!dragging && delta.getDistance() > viewConfiguration.touchSlop) {
+                    if (across > along) break
+                    dragging = true
+                }
+                if (dragging) change.consume()
+                if (!change.pressed) {
+                    val at = if (vertical) change.position.y else change.position.x
+                    val cross = if (vertical) change.position.x else change.position.y
+                    val span = if (vertical) size.width else size.height
+                    if (dragging && at >= 0 && at < length && cross in -viewConfiguration.touchSlop..span + viewConfiguration.touchSlop) {
+                        commit((at * count / length).toInt().coerceIn(0, count - 1))
+                    }
+                    break
+                }
+            }
+        }
+    }
+}
 
 /** Use Qyin's horizontal spring in rail coordinates. Only the lens canvas
  * rotates. Focus, accessibility and the slot contents stay in window space. */
@@ -20,7 +62,9 @@ internal fun Modifier.navigationRailLens(
     count: Int, selected: Int, rowHeight: Dp, ink: Color, accent: Color,
     spacing: Dp = 0.dp, dragTo: ((Int) -> Unit)? = null,
 ): Modifier {
-    if (selected !in 0 until count || !liquidEnabled()) return this
+    if (selected !in 0 until count) return this
+    if (!liquidEnabled()) return if (dragTo == null) this else
+        navigationSlotDrag(count, vertical = true, select = dragTo)
     val style = navigationGlass(ink, accent)
     val state = rememberGlass(GlassMotion.TABS, style)
     val stride = with(LocalDensity.current) { rowHeight.roundToPx() + spacing.roundToPx() }

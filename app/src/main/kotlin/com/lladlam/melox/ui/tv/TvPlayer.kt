@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.*
@@ -201,6 +202,7 @@ internal fun TvPlayer(state: MeloXPlaybackUiState, focus: TvFocus, flight: TvFli
     var focused by remember { mutableStateOf(false) }
     var immersive by rememberSaveable { mutableStateOf(false) }
     var restoreControls by remember { mutableStateOf(true) }
+    var controlsPlaced by remember { mutableStateOf(false) }
     BackHandler(immersive && flight.active) { immersive = false }
     val returnKeys = remember { androidx.compose.ui.focus.FocusRequester() }
     TvStudio(palette, immersive) { amount, tone ->
@@ -211,7 +213,8 @@ internal fun TvPlayer(state: MeloXPlaybackUiState, focus: TvFocus, flight: TvFli
             val start = width * .09f
             val top = height * .094f
             val dock = maxOf(height * .23f, 120.dp)
-            LaunchedEffect(focus, windowFocused, focused, flight.active, immersive) {
+            LaunchedEffect(focus, windowFocused, focused, flight.active, immersive, controlsPlaced) {
+                if (!controlsPlaced) return@LaunchedEffect
                 if (immersive) restoreControls = true
                 if (!windowFocused || !flight.active || immersive || (focused && !restoreControls)) return@LaunchedEffect
                 repeat(8) {
@@ -243,7 +246,8 @@ internal fun TvPlayer(state: MeloXPlaybackUiState, focus: TvFocus, flight: TvFli
             }
             TvStudioBlend(amount, tone)
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(dock)
-                .padding(horizontal = start).padding(bottom = height * .048f).then(fading).focusGroup(),
+                .padding(horizontal = start).padding(bottom = height * .048f).then(fading).focusGroup()
+                .onGloballyPositioned { controlsPlaced = true },
                 verticalArrangement = Arrangement.SpaceBetween) {
                 TvProgress(state, focus)
                 TvTransport(state, focus, { immersive = true }, queue)

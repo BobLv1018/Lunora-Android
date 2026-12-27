@@ -10,6 +10,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.lifecycle.compose.currentStateAsState
+import com.lladlam.melox.lan.MeloXLanPermissions
+import com.lladlam.melox.lan.MeloXLanRuntime
 import com.lladlam.melox.core.provider.local.LocalMediaScanner
 import com.lladlam.melox.core.provider.local.LocalMusicRepository
 import com.lladlam.melox.ui.legal.MeloXLegalDocument
@@ -59,6 +63,64 @@ internal fun LazyListScope.tvAppearance(openPlayerSettings: () -> Unit) {
         var privacy by remember { mutableStateOf(false) }
         TvAction("隐私政策", Modifier.fillMaxWidth()) { privacy = true }
         if (privacy) MeloXLegalDocumentDialog(MeloXLegalDocument.PrivacyPolicy) { privacy = false }
+    }
+    item(key = "lan-receiver") { TvLanReceiver() }
+}
+
+@Composable
+internal fun TvLanReceiver() {
+    val context = LocalContext.current
+    val lifecycle by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val active = lifecycle == androidx.lifecycle.Lifecycle.State.RESUMED
+    var enabled by remember { mutableStateOf(MeloXLanRuntime.isEnabled(context)) }
+    var granted by remember { mutableStateOf(MeloXLanPermissions.has(context)) }
+    var receiving by remember { mutableStateOf(false) }
+    var showCode by remember { mutableStateOf(false) }
+    fun change(to: Boolean) {
+        showCode = false
+        MeloXLanRuntime.setEnabled(context, to)
+        enabled = to
+        receiving = MeloXLanRuntime.receiving()
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        granted = it
+        if (it) change(true)
+    }
+    LaunchedEffect(active, enabled, granted) {
+        showCode = false
+        if (!active) return@LaunchedEffect
+        granted = MeloXLanPermissions.has(context)
+        if (enabled && granted) {
+            MeloXLanRuntime.ensureStarted(context)
+            while (true) {
+                receiving = MeloXLanRuntime.receiving()
+                kotlinx.coroutines.delay(4000)
+            }
+        }
+    }
+    LaunchedEffect(showCode) {
+        if (showCode) {
+            kotlinx.coroutines.delay(30_000)
+            showCode = false
+        }
+    }
+    androidx.compose.foundation.layout.Column {
+        TvAction("局域网秒播接收", Modifier.fillMaxWidth(), selected = enabled && granted, details = when {
+            !enabled -> "已关闭，仅在可信网络中开启"
+            !granted -> "未获得局域网权限，按确认关闭接收"
+            !receiving -> "已开启，等待播放服务或端口可用"
+            else -> "可接收 · " + MeloXLanRuntime.deviceName(context)
+        }) {
+            if (enabled) change(false)
+            else if (MeloXLanPermissions.has(context)) change(true)
+            else permission.launch(MeloXLanPermissions.permission())
+        }
+        if (enabled && granted && receiving) {
+            TvAction("本机配对码", Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) showCode = false },
+                details = if (active && showCode) MeloXLanRuntime.pin(context) else "按确认查看，30 秒后隐藏") {
+                showCode = !showCode
+            }
+        }
     }
 }
 
