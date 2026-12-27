@@ -110,6 +110,12 @@ internal object MeloXLanRuntime {
         }
     }
 
+    fun receiving(): Boolean = server != null
+
+    fun rename(context: Context, name: String) {
+        (prefs ?: MeloXLanPreferences(context.applicationContext)).deviceName = name
+    }
+
     fun deviceId(context: Context): String =
         (prefs ?: MeloXLanPreferences(context.applicationContext)).deviceId
 
@@ -127,7 +133,7 @@ internal object MeloXLanRuntime {
             server = null
         }
         identity.port = port
-        if (wasRunning) {
+        if (identity.enabled) {
             host?.let { h -> if (MeloXLanPermissions.has(context)) startServer(h, identity) }
         }
         return this.port(context)
@@ -154,9 +160,9 @@ internal object MeloXLanRuntime {
         (prefs ?: MeloXLanPreferences(context.applicationContext)).removeTrusted(deviceId)
     }
 
-    suspend fun scan(context: Context, timeoutMs: Long = 1_500L): List<MeloXLanDevice> {
+    suspend fun scan(context: Context, timeoutMs: Long = 1_500L, target: String? = null): List<MeloXLanDevice> {
         val identity = prefs ?: MeloXLanPreferences(context.applicationContext).also { prefs = it }
-        return MeloXLanDiscovery.scan(identity, timeoutMs)
+        return MeloXLanDiscovery.scan(identity, timeoutMs, target)
     }
 
     fun newClient(

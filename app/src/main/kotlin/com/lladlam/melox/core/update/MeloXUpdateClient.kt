@@ -173,27 +173,29 @@ class MeloXUpdateClient(
         return (0 until releases.length())
             .asSequence()
             .mapNotNull(releases::optJSONObject)
-            .filterNot { it.optBoolean("draft", false) }
+            .filterNot { it.optBoolean("draft", false) || it.optBoolean("prerelease", false) }
             .mapNotNull { value ->
                 val tag = value.optString("tag_name").trim()
                 val parts = versionParts(tag) ?: return@mapNotNull null
                 val pageUrl = value.optString("html_url").trim()
                 if (!pageUrl.startsWith(ReleasePagePrefix)) return@mapNotNull null
+                // Do not replace a working release with a source-only tag or a third-party download.
                 val asset = value.optJSONArray("assets")?.let { assets ->
                     (0 until assets.length()).asSequence()
                         .mapNotNull(assets::optJSONObject)
-                        .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
-                }
-                val apkUrl = asset?.optString("browser_download_url")?.trim()?.takeIf {
-                    it.startsWith(ReleaseDownloadPrefix)
-                }
+                        .firstOrNull {
+                            it.optString("name").endsWith(".apk", ignoreCase = true) &&
+                                it.optString("browser_download_url").trim().startsWith(ReleaseDownloadPrefix)
+                        }
+                } ?: return@mapNotNull null
+                val apkUrl = asset.optString("browser_download_url").trim()
                 parts to MeloXRelease(
                     version = tag,
                     name = value.optString("name").ifBlank { tag },
                     notes = value.optString("body"),
                     pageUrl = pageUrl,
                     apkUrl = apkUrl,
-                    apkName = asset?.optString("name")?.trim()?.takeIf(String::isNotBlank),
+                    apkName = asset.optString("name").trim(),
                     publishedAt = value.optString("published_at"),
                     securityCritical = isSecurityTag(tag),
                 )

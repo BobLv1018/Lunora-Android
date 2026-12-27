@@ -125,6 +125,7 @@ fun NeteaseQrLoginScreen(
     onLoggedIn: () -> Unit,
     targetSlot: PlaybackAccountSlot = PlaybackAccountSlot.Main,
     watch: Boolean = false,
+    television: Boolean = false,
 ) {
     val uiResources = LocalResources.current
     val activityContext = LocalContext.current
@@ -486,7 +487,9 @@ fun NeteaseQrLoginScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (watch) {
+        if (television) {
+            com.lladlam.melox.ui.tv.TvQrLayout(qrBitmap, error ?: stateText, error != null, { refresh() }, onDismiss)
+        } else if (watch) {
             com.lladlam.melox.ui.watch.WatchCode(qrBitmap,
                 error ?: if (qrBitmap != null && stateText == waitingText) "网易云扫一扫" else stateText,
                 error != null, onDismiss, ::refresh)
@@ -1007,8 +1010,8 @@ private fun evaluate(view: WebView, script: String) {
     view.evaluateJavascript(script, null)
 }
 
-private fun createNeteaseQrBitmap(content: String, size: Int): Bitmap {
-    val matrix = QRCodeWriter().encode(
+internal fun createNeteaseQrMatrix(content: String, size: Int) =
+    QRCodeWriter().encode(
         content,
         BarcodeFormat.QR_CODE,
         size,
@@ -1020,6 +1023,9 @@ private fun createNeteaseQrBitmap(content: String, size: Int): Bitmap {
             EncodeHintType.CHARACTER_SET to "UTF-8",
         ),
     )
+
+internal fun createNeteaseQrBitmap(content: String, size: Int): Bitmap {
+    val matrix = createNeteaseQrMatrix(content, size)
     val pixels = IntArray(size * size)
     for (y in 0 until size) {
         for (x in 0 until size) {

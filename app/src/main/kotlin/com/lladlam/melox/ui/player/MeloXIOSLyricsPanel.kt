@@ -3183,9 +3183,9 @@ private fun sourceRemainingFocusDurationMs(
 private fun sourceLineActivationTimeMs(line: LyricLine): Long =
     line.syllables.minOfOrNull { it.startTimeMs } ?: line.timeMs
 
-private data class SourceCascadeLineTiming(val delayMs: Float, val durationMs: Float)
+internal data class SourceCascadeLineTiming(val delayMs: Float, val durationMs: Float)
 
-private fun sourceCascadeLineTimings(
+internal fun sourceCascadeLineTimings(
     maximumLineOrder: Int,
     animationDurationMs: Float,
 ): List<SourceCascadeLineTiming> {
@@ -3207,7 +3207,7 @@ private fun sourceCascadeLineTimings(
     }
 }
 
-private fun sourceCascadeBounce(chaseOrder: Int, maximumChaseOrder: Int): Float {
+internal fun sourceCascadeBounce(chaseOrder: Int, maximumChaseOrder: Int): Float {
     if (!MeloXSettingsRuntime.lyricCascadeBounceEnabled) return 0f
     val count = max(maximumChaseOrder + 1, 1)
     val position = chaseOrder.coerceIn(0, maximumChaseOrder) + 1
@@ -3329,14 +3329,14 @@ private fun sourceSmootherStep(value: Float): Float {
     return p * p * p * (p * (p * 6f - 15f) + 10f)
 }
 
-private object SourceSmoothStepEasing : Easing {
+internal object SourceSmoothStepEasing : Easing {
     override fun transform(fraction: Float): Float {
         val p = fraction.coerceIn(0f, 1f)
         return p * p * (3f - 2f * p)
     }
 }
 
-private class SourceSpringEasing(private val bounce: Float) : Easing {
+internal class SourceSpringEasing(private val bounce: Float) : Easing {
     override fun transform(fraction: Float): Float {
         val t = fraction.coerceIn(0f, 1f)
         if (bounce <= 0.0001f) return SourceSmoothStepEasing.transform(t)

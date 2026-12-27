@@ -18,8 +18,8 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 internal enum class TvSection(val label: String) {
-    Home("推荐"), Library("音乐库"), Search("搜索"), Queue("播放队列"), Services("音乐服务"), Settings("设置"),
-    History("播放历史"),
+    Home("推荐"), Library("音乐库"), Search("搜索"), Queue("播放队列"),
+    History("播放历史"), Services("音乐服务"), Settings("设置"),
 }
 
 internal typealias TvShelf = LibrarySlice
@@ -33,6 +33,7 @@ internal data class TvRequest(
     val folder: LibraryFolder?,
     val kind: LibraryKind,
     val cloudHistory: Boolean = false,
+    val historyScope: com.lladlam.melox.playback.HistoryScope? = null,
 )
 
 private suspend fun cloudSearch(context: Context, query: String, kind: LibraryKind, size: Int): TvShelf {
@@ -60,16 +61,17 @@ private suspend fun cloudSearch(context: Context, query: String, kind: LibraryKi
 internal suspend fun loadTvShelf(context: Context, request: TvRequest, page: Int, force: Boolean): TvShelf =
     withContext(Dispatchers.IO) {
         val (id, script, catalog, section, query, folder, kind) = request
+        if (section == TvSection.History) {
+            val history = com.lladlam.melox.playback.PlaybackHistory
+            val account = request.historyScope ?: return@withContext TvShelf()
+            val records = if (request.cloudHistory && history.supportsCloud(account.source))
+                history.cloud(context, account) else history.read(context, account)
+            return@withContext TvShelf(records.map { it.track }
+                .filter { it.id.sourceId == account.source }.distinctBy { it.id })
+        }
         if (script != null && catalog == null) throw IOException("音源暂时不可用")
         val selected = catalog?.source?.let(SourceId::fromBuiltIn) ?: id
         val source = selected.builtIn
-    if (section == TvSection.History) {
-        val history = com.lladlam.melox.playback.PlaybackHistory
-        val account = history.currentScope(context, selected) ?: return@withContext TvShelf()
-        val records = if (request.cloudHistory && history.supportsCloud(selected))
-            history.cloud(context, account) else history.read(context, account)
-        return@withContext TvShelf(records.map { it.track }.filter { it.id.sourceId == selected }.distinctBy { it.id })
-    }
         val registry = MeloXMusicProviders.create(context)
         val provider = registry.require(selected)
         val size = 48

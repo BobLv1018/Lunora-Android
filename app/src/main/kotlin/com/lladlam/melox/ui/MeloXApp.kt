@@ -78,6 +78,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -3582,21 +3583,29 @@ internal fun MeloXVerticalNavigation(
                     AppTab.Search,
                 ) else tabs + AppTab.Search).distinct()
                 val reserved = compact && reserveMiniSlot
+                val railRowHeight = if (tablet) 62.dp else 56.dp
                 val canDrag by remember(scroll) { derivedStateOf { scroll.maxValue == 0 } }
                 androidx.compose.runtime.key(shown, reserved) {
                 Column(Modifier.fillMaxWidth().navigationRailLens(
                     count = shown.size + if (reserved) 1 else 0,
                     selected = shown.indexOf(selectedTab) + if (reserved && selectedTab == AppTab.Search) 1 else 0,
-                    rowHeight = if (tablet) 62.dp else 56.dp, ink = MaterialTheme.colorScheme.onSurface, accent = meloXAccent(),
+                    rowHeight = railRowHeight, ink = MaterialTheme.colorScheme.onSurface, accent = meloXAccent(),
                     dragTo = if (!compact && canDrag) ({ index -> onSelect(shown[index]) }) else null,
                 )) {
                 shown.forEach { tab ->
-                    if (tab == AppTab.Search && reserved) Spacer(Modifier.height(56.dp))
+                    if (tab == AppTab.Search && reserved) Spacer(Modifier.height(railRowHeight))
                     val active = tab == selectedTab
                     val color = if (active) meloXAccent() else MaterialTheme.colorScheme.onSurface
+                    val bringIntoView = remember(tab) { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+                    LaunchedEffect(active, tablet, canDrag, scroll.maxValue) {
+                        if (active && tablet && !canDrag) {
+                            withFrameNanos { }
+                            bringIntoView.bringIntoView()
+                        }
+                    }
                     val groupStart = tablet && (tab == AppTab.Library || tab == AppTab.Settings) && tab != shown.first()
                     Column(
-                        Modifier.fillMaxWidth().height(if (tablet) 62.dp else 56.dp)
+                        Modifier.fillMaxWidth().height(railRowHeight).bringIntoViewRequester(bringIntoView)
                             .then(if (tablet) Modifier.padding(horizontal = 3.dp)
                                 .padding(top = if (groupStart) 11.dp else 4.dp, bottom = 3.dp)
                                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(21.dp))

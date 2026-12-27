@@ -267,6 +267,17 @@ internal class MeloXLanServer(
                         authenticated = true
                         break
                     }
+                    // A client can close the challenge socket before trying a new PIN.
+                    // Count submitted PINs, never a discovery-only hello.
+                    if (message.optString("pin").isNotBlank()) {
+                        val failures = pinFailures.merge(remoteAddress, 1, Int::plus) ?: 1
+                        if (failures >= PIN_FAILURE_LIMIT) {
+                            pinLockedUntil[remoteAddress] = System.currentTimeMillis() + PIN_LOCKOUT_MS
+                            pinFailures.remove(remoteAddress)
+                            send(JSONObject().put("type", "auth_failed").put("reason", "locked"))
+                            return false
+                        }
+                    }
                     send(
                         JSONObject()
                             .put("type", "auth_required")
@@ -276,20 +287,17 @@ internal class MeloXLanServer(
                     attempts++
                     message = readJson() ?: return false
                     if (message.optString("type") != "hello") return false
-                    deviceId = message.optString("deviceId")
+                    if (deviceId != message.optString("deviceId")) return false
                     deviceName = message.optString("deviceName").ifBlank { deviceName }
                     platform = message.optString("platform").ifBlank { platform }
                 }
                 if (!authenticated) {
-                    val failures = pinFailures.merge(remoteAddress, 1, Int::plus) ?: 1
-                    if (failures >= PIN_FAILURE_LIMIT) {
-                        pinLockedUntil[remoteAddress] = System.currentTimeMillis() + PIN_LOCKOUT_MS
-                        pinFailures.remove(remoteAddress)
-                    }
                     send(JSONObject().put("type", "auth_failed").put("reason", "pin"))
                     close()
                     return false
                 }
+                pinFailures.remove(remoteAddress)
+                pinLockedUntil.remove(remoteAddress)
                 identity.rememberPeer(
                     deviceId = deviceId,
                     name = deviceName,

@@ -99,14 +99,37 @@ internal fun TelevisionHome(
     }
     var searchKind by rememberSaveable(effectiveSource.value, script) { mutableStateOf(LibraryKind.Songs) }
     val resultKind = searchKind.takeIf { it in kinds } ?: LibraryKind.Songs
-    val cloudAvailable = PlaybackHistory.supportsCloud(effectiveSource)
-    var cloud by rememberSaveable(effectiveSource.value, script, account) { mutableStateOf(false) }
     val history = section == TvSection.History
+    var historySource by rememberSaveable(effectiveSource.value) { mutableStateOf(effectiveSource.value) }
+    var histories by remember(history, effectiveSource, resumed, epochs, account) {
+        mutableStateOf<List<com.lladlam.melox.playback.HistoryScope>?>(null)
+    }
+    LaunchedEffect(history, effectiveSource, resumed, epochs, account) {
+        if (!history) return@LaunchedEffect
+        val app = context.applicationContext
+        suspend fun available(local: Boolean) = try {
+            PlaybackHistory.sources(app, local, effectiveSource)
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) {
+            val id = if (local) SourceId.fromBuiltIn(MusicSource.Local) else effectiveSource
+            try { listOfNotNull(PlaybackHistory.currentScope(app, id)) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { emptyList() }
+        }
+        histories = (available(false) + available(true)).distinctBy { it.source }
+            .sortedByDescending { it.source == effectiveSource }
+    }
+    val scopes = histories.orEmpty()
+    val selectedScope = scopes.firstOrNull { it.source.value == historySource } ?: scopes.firstOrNull()
+    val cloudAvailable = selectedScope?.source?.let(PlaybackHistory::supportsCloud) == true
+    // Scope resolution is asynchronous on resume. A transient null must not reset the selected tab.
+    var cloudSource by rememberSaveable(effectiveSource.value) { mutableStateOf<String?>(null) }
+    val cloud = cloudAvailable && cloudSource == selectedScope?.source?.value
     val historyRevision = if (history && !cloud) PlaybackHistory.changes.collectAsState().value else 0L
     var folder by remember(section, effectiveSource, script, kind, resultKind, account) { mutableStateOf<LibraryFolder?>(null) }
     var returnCursor by remember(section, effectiveSource, script, kind, resultKind, account) { mutableStateOf<String?>(null) }
     val request = TvRequest(source, script, catalog, section, if (section == TvSection.Search) query else "",
-        folder, if (section == TvSection.Library) kind else resultKind, history && cloud && cloudAvailable)
+        folder, if (section == TvSection.Library) kind else resultKind, history && cloud && cloudAvailable, selectedScope)
     val pages = remember(account, source, script, revision, effectiveSource) { TvPageStore() }
     val browse = remember(pages, request) { pages.open(request) }
     val shelf = browse.shelf
@@ -126,7 +149,7 @@ internal fun TelevisionHome(
         val page = browse.page
         val force = browse.force
         try {
-            if (script != null && catalogs == null) return@LaunchedEffect
+            if (!history && script != null && catalogs == null) return@LaunchedEffect
             // Ignore transient destinations while the remote repeats a key.
             if (page == 1 && !force) kotlinx.coroutines.delay(if (history) 180L else 90L)
             val result = withTimeoutOrNull(22_000L) {
@@ -183,7 +206,7 @@ internal fun TelevisionHome(
     fun playTrack(index: Int) {
         val tracks = shelf.tracks
         if (index !in tracks.indices) return
-        if (script != null) ProviderPlaybackCommands.playExclusive(context, tracks, index, script)
+        if (script != null && (!history || selectedScope?.source == effectiveSource)) ProviderPlaybackCommands.playExclusive(context, tracks, index, script)
         else ProviderPlaybackCommands.playQueueAt(context, tracks, index)
     }
     BackHandler(player || folder != null || focus.region != TvRegion.Rail || section != TvSection.Home) {
@@ -229,7 +252,7 @@ internal fun TelevisionHome(
             } else {
                 // A detached row must not inherit "hasFocus" from the previous screen.
                 // Only restore once its focus targets are actually attached and placed.
-                    val browsePage = "browse:$section:${request.kind}:${folder?.id}:${request.cloudHistory}"
+                    val browsePage = "browse:$section:${request.kind}:${folder?.id}:${request.cloudHistory}:${selectedScope?.source?.value}"
                 // Capture the previous cursor before the new lazy content gets
                 // focus. Android can otherwise pick the row horizontally nearest
                 // to the selected rail icon when switching between lists.
@@ -323,6 +346,11 @@ internal fun TelevisionHome(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(folder?.title ?: section.label, Modifier.weight(1f), fontSize = 23.sp,
                                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (section == TvSection.Home) {
+                                TvAction("播放历史", Modifier.padding(end = 8.dp), cursor = "open-history") {
+                                    show(TvSection.History)
+                                }
+                            }
                             if (needsShelf) {
                                 val direction = if (section == TvSection.Search)
                                     Modifier.focusProperties { down = editor } else Modifier
@@ -405,13 +433,19 @@ internal fun TelevisionHome(
                                 }
                             }
                         }
-                    if (history && cloudAvailable) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TvAction("Lunora", Modifier.weight(1f), selected = !cloud) { cloud = false }
-                            TvAction("云端", Modifier.weight(1f), selected = cloud) { cloud = true }
+                        if (history && selectedScope != null) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (scopes.size > 1) {
+                                    TvAction(selectedScope.title + " ›", Modifier.weight(1.6f), cursor = "history-source") {
+                                        historySource = scopes[(scopes.indexOf(selectedScope) + 1) % scopes.size].source.value
+                                    }
+                                } else Text(selectedScope.title, Modifier.weight(1f).align(Alignment.CenterVertically),
+                                    fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                TvAction("本机", Modifier.weight(1f), selected = !cloud) { cloudSource = null }
+                                if (cloudAvailable) TvAction("云端", Modifier.weight(1f), selected = cloud) { cloudSource = selectedScope?.source?.value }
+                            }
                         }
-                    }
-                    if (homeCollections && shelf.tracks.isNotEmpty()) {
+                        if (homeCollections && shelf.tracks.isNotEmpty()) {
                             TvHomeTabs(source.builtIn == MusicSource.Local && script == null, browse)
                         }
                         if (section == TvSection.Library && folder == null) {
@@ -443,6 +477,11 @@ internal fun TelevisionHome(
                                 TvSection.Settings -> tvAppearance { playerSettings = true }
                                 TvSection.Services -> {
                                     item(key = "account-manager") { TvAction("管理账户与音源", Modifier.fillMaxWidth(), cursor = "account-manager") { MeloXProviderServicesActivity.launch(context) } }
+                                    item(key = "netease-qr") {
+                                        TvAction("网易云音乐扫码登录", Modifier.fillMaxWidth(), cursor = "netease-qr") {
+                                            com.lladlam.melox.ui.account.MeloXNeteaseLoginActivity.launch(context)
+                                        }
+                                    }
                                     item { TvScanLocal() }
                                     itemsIndexed(MusicProviderSelectionStore.visibleSources()) { _, provider ->
                                         val badge = com.lladlam.melox.ui.account.serviceMembership(provider, resumed)
@@ -475,9 +514,16 @@ internal fun TelevisionHome(
                                     }
                                     if (!loading && !error && shelf.folders.isEmpty() && shelf.tracks.isEmpty()) item {
                                         when {
-                                        history -> TvAction("打开音乐服务", Modifier.fillMaxWidth(), cursor = "empty",
-                                            details = if (accountSource == MusicSource.Local) "本机还没有播放记录"
-                                            else "当前服务暂无播放记录，请确认已登录") { show(TvSection.Services) }
+                                        history && histories == null -> Text("正在读取历史…")
+                                        history && !cloud && cloudAvailable ->
+                                            TvAction("查看云端播放历史", Modifier.fillMaxWidth(), cursor = "empty",
+                                                details = "本机还没有该服务的记录") { cloudSource = selectedScope?.source?.value }
+                                        history -> TvAction("管理音乐服务", Modifier.fillMaxWidth(), cursor = "empty",
+                                            details = when {
+                                                cloud -> "当前账号的云端暂无记录"
+                                                !MeloXSettingsPreferences.boolean(context, "feature_history", true) -> "本机记录已关闭，可在设置中开启"
+                                                else -> "暂无本机记录，登录音乐服务后也可查看云端"
+                                            }) { show(TvSection.Services) }
                                         section == TvSection.Search && folder == null -> Text(
                                             if (query.isBlank()) "输入关键词，按查找开始" else "没有匹配的" + resultKind.caption(),
                                                 fontSize = 16.sp, color = colors.onSurfaceVariant)

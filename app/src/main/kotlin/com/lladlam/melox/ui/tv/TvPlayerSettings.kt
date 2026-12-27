@@ -78,13 +78,18 @@ internal fun TvPlayerSettings(state: MeloXPlaybackUiState, palette: ArtworkDynam
             }
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                 Column(Modifier.weight(1.08f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PlayerTab.entries.forEach { current ->
-                            TvAction(current.title, Modifier.weight(1f).focusRequester(tabs[current.ordinal])
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val minTab = 32.dp + with(androidx.compose.ui.platform.LocalDensity.current) { 32.sp.toDp() }
+                        val width = maxOf(minTab, (maxWidth - 8.dp * (PlayerTab.entries.size - 1)) / PlayerTab.entries.size)
+                        Row(Modifier.horizontalScroll(rememberScrollState()).focusGroup(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PlayerTab.entries.forEach { current ->
+                                TvAction(current.title, Modifier.width(width).focusRequester(tabs[current.ordinal])
                                 .focusProperties { down = first }
                                 .onFocusChanged { if (it.isFocused) tab = current },
                                 selected = tab == current) {
-                                if (tab == current) first.tryFocus() else tab = current
+                                    if (tab == current) first.tryFocus() else tab = current
+                                }
                             }
                         }
                     }
@@ -290,6 +295,10 @@ private fun LyricOptions(entry: Modifier, state: MeloXPlaybackUiState) {
             BilibiliLyricOffsetStore.write(app, key, offset + step * 100)
         }
     }
+    Switch("歌词回弹", "lyrics_cascade_bounce_enabled", true)
+    if (MeloXSettingsRuntime.lyricCascadeBounceEnabled)
+        NumberOption("回弹强度", "lyrics_cascade_bounce", .26f, 0..80, 2, "%", true)
+    NumberOption("换行时长", "lyrics_cascade_duration_ms", 740f, 200..1200, 20, " ms")
     Switch("逐字高亮", "lyrics_word_by_word", true)
     Switch("歌词翻译", "lyrics_translation", true)
     if (MeloXSettingsRuntime.showLyricTranslation)

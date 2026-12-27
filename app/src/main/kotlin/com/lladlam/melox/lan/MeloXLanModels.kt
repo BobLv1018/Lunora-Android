@@ -275,9 +275,10 @@ internal class MeloXLanPreferences(context: Context) {
         get() = prefs.getString("device_id", null)
             ?: UUID.randomUUID().toString().also { prefs.edit().putString("device_id", it).apply() }
 
-    val deviceName: String
-        get() = prefs.getString("device_name", null)
-            ?: "${Build.MODEL} · MeloX".also { prefs.edit().putString("device_name", it).apply() }
+    var deviceName: String
+        get() = prefs.getString("device_name", null)?.takeIf { it.isNotBlank() && it != "${Build.MODEL} · MeloX" }
+            ?: "${Build.MODEL} · Lunora"
+        set(value) { prefs.edit().putString("device_name", value.trim()).apply() }
 
     var enabled: Boolean
         get() = prefs.getBoolean("enabled", true)
@@ -294,7 +295,7 @@ internal class MeloXLanPreferences(context: Context) {
     fun regeneratePin(): String = newPin()
         .also { prefs.edit().putString("pin", it).apply() }
 
-    private fun newPin(): String = "%04d".format(1000 + SecureRandom().nextInt(9000))
+    private fun newPin(): String = (1000 + SecureRandom().nextInt(9000)).toString()
 
     fun isTrusted(deviceId: String): Boolean =
         trustedDevices().any { it.optString("deviceId") == deviceId }

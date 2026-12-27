@@ -3,6 +3,9 @@ package com.lladlam.melox.ui.tv
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.testTag
@@ -166,6 +169,7 @@ internal fun TvPlayer(state: MeloXPlaybackUiState, focus: TvFocus, flight: TvFli
     val manual = unsynced || !MeloXSettingsRuntime.lyricAutoFollowEnabled
     val windowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     val readingActive = flight.active && windowFocused
+    val edge = remember(layout, manual, readingActive, reduced) { Animatable(0f) }
     val steps = remember(layout, manual, readingActive) { Channel<Int>(Channel.CONFLATED) }
     LaunchedEffect(layout, steps, reduced, flight.active) {
         if (!manual || !readingActive) return@LaunchedEffect
@@ -174,7 +178,13 @@ internal fun TvPlayer(state: MeloXPlaybackUiState, focus: TvFocus, flight: TvFli
             // keep key repeat bounded and stop receiving events when the song changes.
             val distance = layout.layoutInfo.viewportSize.height * .20f * direction
             launch {
-                if (reduced) layout.scrollBy(distance) else layout.animateScrollBy(distance, tween(145))
+                if (reduced) layout.scrollBy(distance) else {
+                    val moved = layout.animateScrollBy(distance, tween(145))
+                    if (kotlin.math.abs(distance - moved) > 1f) {
+                        edge.animateTo((moved - distance) * .12f, tween(65))
+                        edge.animateTo(0f, spring(.68f, 460f))
+                    }
+                }
             }.join()
         }
     }
@@ -265,18 +275,39 @@ internal fun TvPlayer(state: MeloXPlaybackUiState, focus: TvFocus, flight: TvFli
                     }
                 } else {
                     var lastIndex by remember(layout, lines) { mutableIntStateOf(-1) }
-                    LaunchedEffect(layout, index, lines, manual, reduced, readingActive, maxHeight, maxWidth) {
+                    val clock = remember(layout) { Animatable(0f) }
+                    var motion by remember(layout) { mutableStateOf<TvLyricMotion?>(null) }
+                    val duration = MeloXSettingsRuntime.lyricCascadeDurationMs
+                    val bounce = MeloXSettingsRuntime.lyricCascadeBounceEnabled
+                    LaunchedEffect(layout, index, lines, manual, reduced, readingActive, maxHeight, maxWidth, duration, bounce) {
                         if (manual || !readingActive) {
                             lastIndex = -1
                             return@LaunchedEffect
                         }
                         val current = index.coerceIn(lines.indices)
-                        if (reduced || lastIndex < 0 || kotlin.math.abs(current - lastIndex) > 3) {
-                            layout.scrollToItem(current)
-                        } else {
-                            layout.animateScrollToItem(current)
-                        }
+                        val previous = lastIndex
                         lastIndex = current
+                        val rows = layout.layoutInfo.visibleItemsInfo
+                        val distance = rows.firstOrNull { it.index == current }?.offset?.toFloat()
+                        if (reduced || previous < 0 || distance == null || kotlin.math.abs(current - previous) > 3) {
+                            layout.scrollToItem(current)
+                        } else if (kotlin.math.abs(distance) > .5f) {
+                            val budget = if (LanyinMotionGlobal.tier == LanyinMotionTier.Low) 3 else 6
+                            val plan = TvLyricMotion(current, distance, duration,
+                                (rows.last().index - current + 1).coerceIn(2, budget))
+                            clock.snapTo(0f)
+                            motion = plan
+                            try {
+                                layout.scroll {
+                                    var last = 0f
+                                    clock.animateTo(plan.totalMs.toFloat(), tween(plan.totalMs, easing = LinearEasing)) {
+                                        val next = plan.base(value) * distance
+                                        scrollBy(next - last)
+                                        last = next
+                                    }
+                                }
+                            } finally { motion = null }
+                        }
                     }
                     var reading by remember { mutableStateOf(false) }
                     val remote = if (manual) Modifier
@@ -295,7 +326,7 @@ internal fun TvPlayer(state: MeloXPlaybackUiState, focus: TvFocus, flight: TvFli
                     val textScale = minOf(maxWidth / 345.dp, maxHeight / 365.dp).coerceIn(.85f, 2.15f)
                     val effects = if (unsynced) null else rememberWideLyricBlur()
                     LazyColumn(state = layout,
-                        modifier = Modifier.fillMaxSize().then(remote).testTag("tv-lyrics"),
+                        modifier = Modifier.fillMaxSize().graphicsLayer { translationY = edge.value }.then(remote).testTag("tv-lyrics"),
                         userScrollEnabled = manual,
                         verticalArrangement = Arrangement.spacedBy(maxHeight * .067f),
                         contentPadding = PaddingValues(top = if (manual) maxHeight * .05f else maxHeight * .336f,
@@ -303,10 +334,14 @@ internal fun TvPlayer(state: MeloXPlaybackUiState, focus: TvFocus, flight: TvFli
                         itemsIndexed(lines) { i, line ->
                             val bright = unsynced || i == lyrics.index || i in lyrics.activeRows
                             val distance = if (bright) 0 else lyricRowDistance(i, lyrics.index, lyrics.activeRows)
-                            WideLyricDepth(effects, distance, immersive, tvFallback = !unsynced) {
-                                SyncedLyricRow(line, bright, lyrics.timed && !unsynced, inkClock,
-                                    sizeMultiplier = textScale, television = true,
-                                    viewportAlpha = if (bright && !unsynced) null else ({ layout.edgeOpacity(i) * (.78f + .22f * amount.value) }))
+                            Box(Modifier.fillMaxWidth().graphicsLayer {
+                                translationY = motion?.shift(i, clock.value) ?: 0f
+                            }) {
+                                WideLyricDepth(effects, distance, immersive, tvFallback = !unsynced) {
+                                    SyncedLyricRow(line, bright, lyrics.timed && !unsynced, inkClock,
+                                        sizeMultiplier = textScale, television = true,
+                                        viewportAlpha = if (bright && !unsynced) null else ({ layout.edgeOpacity(i) * (.78f + .22f * amount.value) }))
+                                }
                             }
                         }
                     }

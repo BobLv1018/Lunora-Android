@@ -49,15 +49,18 @@ internal fun tvSetupAccounts(session: NeteaseSessionStore, revision: Int): Set<M
 internal fun TvSetupLogin(
     source: MusicSource, session: NeteaseSessionStore, dismiss: () -> Unit, connected: () -> Unit,
 ) {
+    if (source == MusicSource.Netease) {
+        TvNeteaseLogin(session, dismiss, connected)
+        return
+    }
     // The account screens render their QR codes in square boxes. Keep the code entirely
     // visible in landscape, including on small television boxes with a 450dp viewport.
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface),
         contentAlignment = Alignment.Center) {
-        // Some TV images ship no usable WebView provider. NetEase QR itself needs one,
-        // whereas the other native QR, token and server login flows must remain available.
+        // Only web-based sign-in requires a WebView provider.
         val webLoginUnavailable = remember(source) {
             when (source) {
-                MusicSource.Netease, MusicSource.Bilibili, MusicSource.YouTubeMusic -> runCatching {
+                MusicSource.Bilibili, MusicSource.YouTubeMusic -> runCatching {
                     // Resolves the installed provider without reading or changing cookies.
                     android.webkit.CookieManager.getInstance()
                 }.getOrNull() == null
@@ -84,7 +87,6 @@ internal fun TvSetupLogin(
         CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
             Box(Modifier.widthIn(max = 520.dp).fillMaxSize()) {
                 when (source) {
-                    MusicSource.Netease -> NeteaseQrLoginScreen(session, dismiss, connected)
                     MusicSource.QQMusic -> QQMusicLoginScreen(dismiss, connected)
                     MusicSource.KugouLite -> KugouLoginScreen(dismiss, connected, lite = true)
                     MusicSource.Bilibili -> BilibiliLoginScreen(onDismiss = dismiss, onLoggedIn = connected)

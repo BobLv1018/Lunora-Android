@@ -52,27 +52,25 @@ internal class MeloXLanClient(
 
     suspend fun connect(pin: String? = null): MeloXLanConnectResult = withContext(Dispatchers.IO) {
         close()
-        val created = runCatching {
-            Socket().apply {
-                connect(InetSocketAddress(device.address, device.port), 3_000)
-                soTimeout = 5_000
-            }
-        }.getOrElse {
-            Log.w(TAG, "Connect to ${device.address}:${device.port} failed", it)
-            return@withContext MeloXLanConnectResult.Failed
-        }
+        val created = Socket()
         socket = created
-        reader = BufferedReader(InputStreamReader(created.getInputStream(), Charsets.UTF_8))
-        writer = BufferedWriter(OutputStreamWriter(created.getOutputStream(), Charsets.UTF_8))
-        val result = sendHello(pin)
-        if (result != MeloXLanConnectResult.Connected) {
-            close()
-            return@withContext result
+        try {
+            created.connect(InetSocketAddress(device.address, device.port), 3_000)
+            created.soTimeout = 5_000
+            reader = BufferedReader(InputStreamReader(created.getInputStream(), Charsets.UTF_8))
+            writer = BufferedWriter(OutputStreamWriter(created.getOutputStream(), Charsets.UTF_8))
+            val result = sendHello(pin)
+            if (result != MeloXLanConnectResult.Connected) return@withContext result
+            created.soTimeout = 0
+            isConnected = true
+            scope.launch(Dispatchers.IO) { readLoop() }
+            MeloXLanConnectResult.Connected
+        } catch (failure: java.io.IOException) {
+            Log.w(TAG, "LAN handshake failed: ${failure.javaClass.simpleName}")
+            MeloXLanConnectResult.Failed
+        } finally {
+            if (!isConnected) close()
         }
-        created.soTimeout = 0
-        isConnected = true
-        scope.launch(Dispatchers.IO) { readLoop() }
-        MeloXLanConnectResult.Connected
     }
 
     private fun sendHello(pin: String?): MeloXLanConnectResult {
@@ -90,6 +88,7 @@ internal class MeloXLanClient(
             "auth_ok" -> {
                 trusted = response.optBoolean("trusted")
                 remoteDeviceId = response.optString("deviceId")
+                if (remoteDeviceId != device.deviceId) return MeloXLanConnectResult.Failed
                 response.optJSONArray("capabilities")?.let { values ->
                     capabilities = (0 until values.length()).map { values.optString(it) }.toSet()
                 }

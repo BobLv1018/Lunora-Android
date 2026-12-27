@@ -226,6 +226,7 @@ import com.lladlam.melox.ui.legal.MeloXCloudControlConsentDialog
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -240,6 +241,7 @@ import com.lladlam.melox.ui.theme.MeloXFontPolicy
 //   Activity 入口，签名里出现 internal 类型会直接编译不过（public 函数暴露 internal 类型）。
 enum class SettingsRoute(private val fallbackTitle: String, private val titleRes: Int = 0) {
     Playback("播放", R.string.settings_route_playback),
+    Lan("局域网秒播"),
     PlayerAppearance("外观", R.string.settings_route_appearance),
     Lyrics("歌词", R.string.settings_route_lyrics),
     SystemPlayback("系统歌词显示", R.string.settings_route_system_playback),
@@ -286,6 +288,7 @@ private val SettingsSections = listOf(
         SettingsItem(SettingsRoute.PlayerAppearance, "唱片、背景与动画", "✦", "模糊 色彩 饱和度 封面 自动锁屏 黑胶 唱片 旋转 玻璃 液态 柔光 折射 磨砂 遮罩 深色 浅色 播放器布局 自定义图片 应用图标 快捷方式 系统图标 桌面图标"),
         SettingsItem(SettingsRoute.Content, "地区、歌单信息和发现内容", "▦", "华语 欧美 韩国 日本 播放量 内容"),
         SettingsItem(SettingsRoute.Playback, "音质、音频输出与自动混音", "♫", "高品质 无损 上一首 页面记忆 心动模式 AutoMix 无缝过渡 单曲循环 交叉淡化 播放 音频输出 耳机 蓝牙 设备信息 降噪 AudioTrack OpenSL ES AAudio Direct"),
+        SettingsItem(SettingsRoute.Lan, "附近设备、投放与配对", "◎", "局域网 秒播 妙播 小米 小爱音箱 MiPlay DLNA 投屏 投放 音箱 接力 一起听 PIN 端口 设备 IP 配对"),
         SettingsItem(SettingsRoute.Lyrics, "本曲歌词、逐字、翻译与歌词交互", "❞", "本曲歌词 词源 歌词来源 歌词搜索来源 时间微调 校准 提前 延后 偏移 Apple Music EVA 文字PV 字体 YRC 翻译 罗马音 歌词 非当前歌词模糊 远近模糊 景深 blur"),
         SettingsItem(SettingsRoute.Storage, "空间统计、下载与缓存清理", "▰", "下载 存储 缓存 清理 数据库"),
     )),
@@ -968,6 +971,10 @@ internal fun SettingsDetailScreen(route: SettingsRoute, source: MusicSource, ses
         DailyHistoryRoute(title = route.title, onBack = onBack)
         return
     }
+    val lanPlayer = if (route == SettingsRoute.Lan) {
+        com.lladlam.melox.ui.player.LocalMeloXPlaybackState.current
+            ?: com.lladlam.melox.ui.player.rememberMeloXPlaybackUiState(observeVolume = false)
+    } else null
     val headsets = if (route == SettingsRoute.Playback) LocalHeadsets.current ?: rememberConnectedHeadsets() else null
     val motion = remember { ProductMotion() }
     var product by remember { mutableStateOf<android.bluetooth.BluetoothDevice?>(null) }
@@ -991,6 +998,7 @@ internal fun SettingsDetailScreen(route: SettingsRoute, source: MusicSource, ses
             item(key = "settings-detail:${route.name}") {
                 Column {
                     when (route) {
+                        SettingsRoute.Lan -> lanPlayer?.let { LanSettings(context, it) }
                         SettingsRoute.Playback -> {
                             if (headsets != null) HeadsetButtons(headsets, motion, settings = true) { product = it.device }
                             PlaybackSettings(context)
@@ -1040,6 +1048,11 @@ internal fun SettingsDetailScreen(route: SettingsRoute, source: MusicSource, ses
             LaunchedEffect(current?.device) { if (current == null) product = null }
             ProductOverlay(current, headsets, motion, com.lladlam.melox.ui.player.LocalMeloXPlaybackState.current,
                 outputSheet = false) { product = null }
+        }
+        if (lanPlayer != null && com.lladlam.melox.ui.player.LocalMeloXPlaybackState.current == null) {
+            com.lladlam.melox.ui.player.MeloXAudioOutputDialog(
+                lanPlayer.showOutputPicker, { lanPlayer.showOutputPicker = false }, lanPlayer,
+            )
         }
         val activeSub = subRoute ?: retainedSubRoute
         com.lladlam.melox.ui.MeloXInterruptiblePage(
@@ -1530,47 +1543,107 @@ private fun SystemPlaybackSettings(context: android.content.Context) {
             Toast.makeText(context, R.string.settings_lyrics_blocked, Toast.LENGTH_LONG).show()
         }
     }
-    Spacer(Modifier.height(10.dp))
-    LanSettings(context)
 }
 
 @Composable
-private fun LanSettings(context: android.content.Context) {
+private fun LanSettings(context: android.content.Context, playback: com.lladlam.melox.ui.player.MeloXPlaybackUiState) {
+    val showPicker = playback.showOutputPicker
     var enabled by remember { mutableStateOf(MeloXLanRuntime.isEnabled(context)) }
+    var granted by remember { mutableStateOf(MeloXLanPermissions.has(context)) }
     var port by remember { mutableStateOf(MeloXLanRuntime.port(context)) }
-    val lanPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) {
-            enabled = true
-            MeloXLanRuntime.setEnabled(context, true)
-            port = MeloXLanRuntime.port(context)
-        }
-    }
+    var address by remember { mutableStateOf<String?>(null) }
+    var receiving by remember { mutableStateOf(MeloXLanRuntime.receiving()) }
+    var name by remember { mutableStateOf(MeloXLanRuntime.deviceName(context)) }
+    var nameText by remember { mutableStateOf<String?>(null) }
     var pin by remember { mutableStateOf(MeloXLanRuntime.pin(context)) }
+    var reveal by remember { mutableStateOf(false) }
     var trusted by remember { mutableStateOf(MeloXLanRuntime.trustedDevices(context)) }
     var recent by remember { mutableStateOf(MeloXLanRuntime.recentPeers(context)) }
     var showPortDialog by remember { mutableStateOf(false) }
     var portText by remember { mutableStateOf(port.toString()) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        granted = allowed
+        if (allowed) {
+            enabled = true
+            MeloXLanRuntime.setEnabled(context, true)
+        }
+        refresh++
+    }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(reveal) {
+        if (reveal) { kotlinx.coroutines.delay(30_000L); reveal = false }
+    }
+    LaunchedEffect(lifecycle, refresh, enabled, showPicker) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            reveal = false
+            granted = MeloXLanPermissions.has(context)
+            if (granted && enabled) MeloXLanRuntime.ensureStarted(context)
+            while (isActive && !showPicker) {
+                address = withContext(Dispatchers.IO) { com.lladlam.melox.lan.localIpv4Address() }
+                receiving = MeloXLanRuntime.receiving()
+                port = MeloXLanRuntime.port(context)
+                if (receiving) {
+                    val peers = MeloXLanRuntime.recentPeers(context)
+                    if (recent.toString() != peers.toString()) recent = peers
+                }
+                kotlinx.coroutines.delay(4000)
+            }
+        }
+    }
+    val target = com.lladlam.melox.miplay.MiPlaySession.device?.name
+        ?: com.lladlam.melox.dlna.DlnaSession.device?.name
+        ?: com.lladlam.melox.lan.MeloXLanSession.device?.name
+    SettingsGlassGroup {
+        MeloXIosListRow(
+            title = "搜索与投放",
+            subtitle = target?.let { "已连接 · $it" } ?: "附近的 Lunora、小米妙播与 DLNA 设备",
+            onClick = { reveal = false; playback.showOutputPicker = true },
+        )
+        MeloXIosListRow(
+            title = "本机名称",
+            subtitle = name,
+            onClick = { nameText = name },
+            showTopSeparator = true,
+        )
+    }
+    Spacer(Modifier.height(12.dp))
     SettingsGlassGroup {
         SettingsExternalToggleRow(
-            title = stringResource(R.string.settings_lan),
-            value = enabled,
-            note = stringResource(R.string.settings_lan_note),
+            title = "允许附近设备连接本机",
+            value = enabled && granted,
+            note = "仅在可信网络中开启。关闭会结束本机接收与共享，仍可重新搜索附近设备。",
             grouped = true,
         ) { value ->
+            reveal = false
             if (value && !MeloXLanPermissions.has(context)) {
-                enabled = false
-                MeloXLanRuntime.setEnabled(context, false)
-                lanPermissionLauncher.launch(MeloXLanPermissions.permission())
+                launcher.launch(MeloXLanPermissions.permission())
             } else {
                 enabled = value
                 MeloXLanRuntime.setEnabled(context, value)
-                port = MeloXLanRuntime.port(context)
+                refresh++
             }
         }
         MeloXIosListRow(
-            title = stringResource(R.string.settings_lan_port),
+            title = when {
+                !granted -> "需要局域网权限"
+                !enabled -> "接收已关闭"
+                address == null -> "未检测到局域网地址"
+                receiving -> "可接收 · $address"
+                !MeloXLanRuntime.isAvailable() -> "等待播放服务就绪"
+                else -> "接收未启动，请检查端口"
+            },
+            subtitle = if (!granted) "点击查看应用权限" else "点击刷新网络与接收状态",
+            onClick = {
+                if (!granted) context.startActivity(android.content.Intent(
+                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.fromParts("package", context.packageName, null)))
+                else refresh++
+            },
+            showTopSeparator = true,
+        )
+        MeloXIosListRow(
+            title = "控制端口",
             subtitle = port.toString(),
             onClick = {
                 portText = port.toString()
@@ -1578,25 +1651,28 @@ private fun LanSettings(context: android.content.Context) {
             },
             showTopSeparator = true,
         )
-        MeloXIosListRow(
-            title = stringResource(R.string.settings_lan_pin),
-            subtitle = pin,
-            trailing = {
-                Text(
-                    stringResource(R.string.settings_lan_pin_refresh),
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 12.sp,
-                    modifier = Modifier.clickable {
-                        pin = MeloXLanRuntime.regeneratePin(context)
-                    },
-                )
-            },
-            showTopSeparator = true,
-        )
+        if (enabled && granted && receiving) {
+            MeloXIosListRow(
+                title = "配对码",
+                subtitle = if (reveal) pin else "点击查看四位配对码",
+                onClick = { reveal = !reveal },
+                trailing = {
+                    Text("换一个", color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable {
+                            pin = MeloXLanRuntime.regeneratePin(context)
+                            reveal = true
+                        }.padding(vertical = 14.dp))
+                },
+                showTopSeparator = true,
+            )
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    SettingsGlassGroup {
         if (trusted.isEmpty()) {
             MeloXIosListRow(
-                title = stringResource(R.string.settings_lan_trusted),
-                subtitle = stringResource(R.string.settings_lan_no_trusted),
+                title = "常用设备",
+                subtitle = "还没有添加设备",
                 showTopSeparator = true,
             )
         } else {
@@ -1604,11 +1680,11 @@ private fun LanSettings(context: android.content.Context) {
                 val id = device.optString("deviceId")
                 val name = device.optString("name").ifBlank { device.optString("platform") }
                 MeloXIosListRow(
-                    title = name.ifBlank { stringResource(R.string.settings_lan_trusted) },
+                    title = name.ifBlank { "常用设备" },
                     subtitle = device.optString("platform"),
                     trailing = {
                         Text(
-                            stringResource(R.string.settings_lan_remove_trusted),
+                            "移除",
                             color = MaterialTheme.colorScheme.error,
                             fontSize = 12.sp,
                             modifier = Modifier.clickable {
@@ -1626,7 +1702,7 @@ private fun LanSettings(context: android.content.Context) {
         }
         if (recentToAdd.isNotEmpty()) {
             MeloXIosListRow(
-                title = stringResource(R.string.settings_lan_recent),
+                title = "最近连接",
                 subtitle = null,
                 showTopSeparator = true,
             )
@@ -1635,11 +1711,11 @@ private fun LanSettings(context: android.content.Context) {
                 val name = peer.optString("name").ifBlank { peer.optString("platform") }
                 val platform = peer.optString("platform")
                 MeloXIosListRow(
-                    title = name.ifBlank { stringResource(R.string.settings_lan_recent) },
+                    title = name.ifBlank { "最近连接" },
                     subtitle = platform,
                     trailing = {
                         Text(
-                            stringResource(R.string.settings_lan_add_trusted),
+                            "添加",
                             color = MaterialTheme.colorScheme.primary,
                             fontSize = 12.sp,
                             modifier = Modifier.clickable {
@@ -1654,11 +1730,31 @@ private fun LanSettings(context: android.content.Context) {
             }
         }
     }
+    Spacer(Modifier.height(12.dp))
+    SettingsInfoCard("在同一 Wi-Fi 下打开另一台设备的接收开关，选择「搜索与投放」并输入对方配对码。找不到 Lunora 时可按对方的局域网 IP 查找。常用设备重新连接时仍需验证。")
+    nameText?.let { draft ->
+        MeloXGlassDialog(visible = true, onDismiss = { nameText = null }) {
+            Text("本机名称", style = MaterialTheme.typography.titleLarge)
+            MeloXGlassTextField(value = draft, onValueChange = { text ->
+                nameText = text.filterNot { it.isISOControl() }.take(32)
+            }, placeholder = { Text("输入设备名称") })
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SettingsActionButton("取消", Modifier.weight(1f)) { nameText = null }
+                SettingsActionButton("保存", Modifier.weight(1f)) {
+                    if (draft.isNotBlank()) {
+                        MeloXLanRuntime.rename(context, draft)
+                        name = MeloXLanRuntime.deviceName(context)
+                        nameText = null
+                    }
+                }
+            }
+        }
+    }
     if (showPortDialog) {
         MeloXGlassDialog(visible = true, onDismiss = { showPortDialog = false }) {
-            Text(stringResource(R.string.settings_lan_port), style = MaterialTheme.typography.titleLarge)
+            Text("控制端口", style = MaterialTheme.typography.titleLarge)
             Text(
-                stringResource(R.string.settings_lan_port_note),
+                "请输入 1024 到 65535 之间的端口。被占用时会尝试后续 9 个端口，页面显示实际监听端口。",
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = .56f),
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 4.dp),
@@ -1677,9 +1773,11 @@ private fun LanSettings(context: android.content.Context) {
                 SettingsActionButton(stringResource(R.string.action_done), Modifier.weight(1f)) {
                     val requested = portText.toIntOrNull()
                     if (requested != null && requested in 1024..65535) {
-                        port = MeloXLanRuntime.setPort(context, requested)
-                    }
-                    showPortDialog = false
+                        if (requested != port) port = MeloXLanRuntime.setPort(context, requested)
+                        refresh++
+                        showPortDialog = false
+                        if (port != requested) Toast.makeText(context, "端口被占用，已使用 $port", Toast.LENGTH_LONG).show()
+                    } else Toast.makeText(context, "请输入 1024 到 65535 之间的端口", Toast.LENGTH_SHORT).show()
                 }
             }
         }

@@ -68,6 +68,10 @@ fun NeteaseLoginScreen(
     onLoggedIn: () -> Unit,
     targetSlot: PlaybackAccountSlot = PlaybackAccountSlot.Main,
 ) {
+    if (com.lladlam.melox.ui.layout.isLunoraTelevision()) {
+        com.lladlam.melox.ui.tv.TvNeteaseLogin(session, onDismiss, onLoggedIn, targetSlot)
+        return
+    }
     val uiResources = LocalResources.current
     val activityContext = LocalContext.current
     val context = activityContext.applicationContext

@@ -73,24 +73,38 @@ internal object MeloXLanSession {
                         }
                     },
                 )
-                val result = created.connect(pin)
-                if (result == MeloXLanConnectResult.Connected) {
+                try {
+                    val result = created.connect(pin)
+                    if (result != MeloXLanConnectResult.Connected) return@withLock result
+                    if (!created.isConnected) return@withLock MeloXLanConnectResult.Failed
                     if (mode == MeloXLanOutputMode.Cast) client?.let { endOutput(it) }
                     connections.add(created)
                     client = created
                     device = target
                     mode = MeloXLanOutputMode.Local
-                } else created.close()
-                result
+                    if (!created.isConnected) {
+                        connections.remove(created)
+                        client = null
+                        device = null
+                        return@withLock MeloXLanConnectResult.Failed
+                    }
+                    result
+                } finally {
+                    if (client !== created) created.close()
+                }
             } finally { busy = false }
         }
 
-    suspend fun transfer(): Boolean = operations.withLock {
+    private suspend fun releaseOtherOutputs() {
         com.lladlam.melox.usb.MeloXUsbAudioSession.stop()
         com.lladlam.melox.miplay.MiPlaySession.disconnect()
         com.lladlam.melox.dlna.DlnaSession.disconnect(resumeLocal = false)
-        val connection = client ?: return@withLock false
+    }
+
+    suspend fun transfer(): Boolean = operations.withLock {
+        val connection = client?.takeIf { it.isConnected } ?: return@withLock false
         val track = MeloXLanRuntime.currentTrack() ?: return@withLock false
+        releaseOtherOutputs()
         busy = true
         try {
             endOutput(connection)
@@ -99,11 +113,9 @@ internal object MeloXLanSession {
     }
 
     suspend fun cast(context: Context): Boolean = operations.withLock {
-        com.lladlam.melox.usb.MeloXUsbAudioSession.stop()
-        com.lladlam.melox.miplay.MiPlaySession.disconnect()
-        com.lladlam.melox.dlna.DlnaSession.disconnect(resumeLocal = false)
-        val connection = client ?: return@withLock false
+        val connection = client?.takeIf { it.isConnected } ?: return@withLock false
         val target = device ?: return@withLock false
+        releaseOtherOutputs()
         busy = true
         try {
             endOutput(connection)
@@ -115,10 +127,8 @@ internal object MeloXLanSession {
     }
 
     suspend fun together(context: Context, provideAudio: Boolean = true): Boolean = operations.withLock {
-        com.lladlam.melox.usb.MeloXUsbAudioSession.stop()
-        com.lladlam.melox.miplay.MiPlaySession.disconnect()
-        com.lladlam.melox.dlna.DlnaSession.disconnect(resumeLocal = false)
-        val connection = client ?: return@withLock false
+        val connection = client?.takeIf { it.isConnected } ?: return@withLock false
+        releaseOtherOutputs()
         busy = true
         try {
             if (mode == MeloXLanOutputMode.Cast) endOutput(connection)

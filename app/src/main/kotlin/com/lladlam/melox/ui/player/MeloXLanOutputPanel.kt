@@ -62,6 +62,10 @@ import com.lladlam.melox.ui.glass.MeloXSystemColors
 import com.lladlam.melox.ui.glass.meloXLiquidButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
+import com.lladlam.melox.lan.LanPeers
+import com.lladlam.melox.lan.validLanAddress
 import kotlinx.coroutines.launch
 
 /** Always composed by the app host; only discovery is scoped to panel visibility. */
@@ -77,7 +81,17 @@ internal fun MeloXLanOutputPanel(
     val uiResources = LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var devices by remember { mutableStateOf<List<MeloXLanDevice>>(emptyList()) }
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val searching = visible && lifecycle.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+    var addressDialog by remember(visible) { mutableStateOf(false) }
+    var address by remember(visible) { mutableStateOf("") }
+    var directed by remember(visible) { mutableStateOf<String?>(null) }
+    var scanMessage by remember(visible) { mutableStateOf<String?>(null) }
+    var reveal by remember(visible) { mutableStateOf(false) }
+    LaunchedEffect(reveal, searching) {
+        if (reveal && searching) delay(30_000L)
+        reveal = false
+    }
     var refreshTick by remember { mutableIntStateOf(0) }
     var scanningDlna by remember { mutableStateOf(false) }
     var pinTarget by remember { mutableStateOf<MeloXLanDevice?>(null) }
@@ -85,43 +99,59 @@ internal fun MeloXLanOutputPanel(
     var error by remember { mutableStateOf<String?>(null) }
     var provideAudio by remember { mutableStateOf(true) }
     var permissionGranted by remember { mutableStateOf(MeloXLanPermissions.has(context)) }
+    val peers = remember(visible, permissionGranted) { LanPeers() }
+    var devices by remember(visible, permissionGranted, directed) { mutableStateOf<List<MeloXLanDevice>>(emptyList()) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         permissionGranted = it
     }
     val known = remember(visible, permissionGranted) { linkedMapOf<String, Pair<DlnaDevice, Long>>() }
     var renderers by remember(visible, permissionGranted) { mutableStateOf<List<DlnaDevice>>(emptyList()) }
-    DisposableEffect(visible) {
-        if (visible) {
+    DisposableEffect(searching) {
+        if (searching) {
+            permissionGranted = MeloXLanPermissions.has(context)
             MeloXUsbAudioSession.refreshDevices(context)
             MiPlaySession.setPanelVisible(context, true)
         }
-        onDispose { if (visible) MiPlaySession.setPanelVisible(context, false) }
+        onDispose { if (searching) MiPlaySession.setPanelVisible(context, false) }
     }
-    LaunchedEffect(visible) {
-        if (visible) {
-            permissionGranted = MeloXLanPermissions.has(context)
-        } else {
+    LaunchedEffect(visible, permissionGranted, searching) {
+        if (!searching) pin = ""
+        if (!visible || !permissionGranted) {
             pinTarget = null
             pin = ""
+            error = null
+            addressDialog = false
+            directed = null
         }
     }
-    LaunchedEffect(visible, permissionGranted) {
-        if (!visible || !permissionGranted) return@LaunchedEffect
+    LaunchedEffect(searching, permissionGranted, refreshTick, directed) {
+        if (!searching || !permissionGranted) return@LaunchedEffect
         MeloXLanRuntime.ensureStarted(context)
+        val target = directed
+        if (target != null) devices = emptyList()
+        scanMessage = if (target != null) "正在查找 $target…" else "正在搜索附近的 Lunora…"
         while (true) {
             try {
-                devices = MeloXLanRuntime.scan(context)
+                val found = MeloXLanRuntime.scan(context, target = target)
+                devices = peers.update(found, android.os.SystemClock.elapsedRealtime(), target)
+                scanMessage = when {
+                    target != null && devices.isEmpty() -> "未收到回复，请检查 IP 和对方接收开关"
+                    devices.isEmpty() -> "暂未发现设备，请确认对方已开启接收"
+                    else -> null
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                error = uiResources.getString(R.string.lan_scan_failed)
+                devices = peers.update(emptyList(), android.os.SystemClock.elapsedRealtime(), target)
+                scanMessage = uiResources.getString(R.string.lan_scan_failed)
             }
+            if (target != null) break
             delay(2_000L)
         }
     }
 
-    LaunchedEffect(visible, permissionGranted, refreshTick) {
-        if (!visible || !permissionGranted) return@LaunchedEffect
+    LaunchedEffect(searching, permissionGranted, refreshTick) {
+        if (!searching || !permissionGranted) return@LaunchedEffect
         scanningDlna = true
         try {
             while (true) {
@@ -145,6 +175,7 @@ internal fun MeloXLanOutputPanel(
 
     fun refreshSpeakers() {
         permissionGranted = MeloXLanPermissions.has(context)
+        directed = null
         refreshTick++
         if (MiPlaySession.available) MiPlaySession.refresh(context)
     }
@@ -156,7 +187,11 @@ internal fun MeloXLanOutputPanel(
             try {
                 when (MeloXLanSession.connect(context, device, suppliedPin)) {
                     MeloXLanConnectResult.Connected -> { pinTarget = null; pin = "" }
-                    MeloXLanConnectResult.PinRequired -> { pinTarget = device; pin = "" }
+                    MeloXLanConnectResult.PinRequired -> {
+                        pinTarget = device
+                        pin = ""
+                        if (suppliedPin != null) error = "配对码不正确，请查看对方设备上的最新配对码"
+                    }
                     MeloXLanConnectResult.Failed -> { error = uiResources.getString(R.string.lan_connect_failed) }
                 }
             } catch (cancelled: CancellationException) {
@@ -182,7 +217,9 @@ internal fun MeloXLanOutputPanel(
     val mode = MeloXLanSession.mode
     val guestTogether = MeloXLanRuntime.guestTogether
     val connected = connection != null && peer != null && !DlnaSession.active && !MiPlaySession.active && !MeloXUsbAudioSession.active
-    val shownDevices = (MeloXLanSession.connections.map { it.device } + devices).distinctBy { it.deviceId }
+    val shownDevices = if (!permissionGranted) emptyList() else
+        (MeloXLanSession.connections.map { it.device } + devices)
+            .filter { directed == null || it.address == directed }.distinctBy { it.deviceId }
     MeloXAudioOutputPlaybackPanel(
         visible = visible,
         state = state,
@@ -290,6 +327,16 @@ internal fun MeloXLanOutputPanel(
                 }
             }
             UsbAudioOutputRows(onDismiss)
+            if (permissionGranted) {
+                Text("附近的 Lunora", color = Color.White.copy(alpha = .75f), fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                scanMessage?.let { Text(it, color = Color.White.copy(alpha = .72f), fontSize = 12.sp) }
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LanOutputAction("按 IP 查找", !MeloXLanSession.busy, Modifier.weight(1f)) { addressDialog = true }
+                    LanOutputAction(if (directed == null) "刷新设备" else "恢复自动搜索", !MeloXLanSession.busy,
+                        Modifier.weight(1f), onClick = ::refreshSpeakers)
+                }
+            }
             shownDevices.forEach { device ->
                 Spacer(Modifier.height(8.dp))
                 val active = peer?.deviceId == device.deviceId && mode != MeloXLanOutputMode.Local
@@ -354,15 +401,16 @@ internal fun MeloXLanOutputPanel(
                 stringResource(if (scanningDlna) R.string.dlna_searching else R.string.dlna_empty),
                 color = Color.White.copy(alpha = .45f), fontSize = 11.sp,
             )
-            if (permissionGranted && !MiPlaySession.available) {
-                LanOutputAction("重新搜索", !scanningDlna, Modifier.fillMaxWidth(), onClick = ::refreshSpeakers)
-            }
             if (DlnaSession.active) LanOutputAction(stringResource(R.string.dlna_disconnect), !DlnaSession.busy, Modifier.fillMaxWidth()) {
                 scope.launch { DlnaSession.disconnect() }
             }
             DlnaSession.error?.let { Text(it, color = Color(0xFFFFB4AB), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.lan_pairing_pin, MeloXLanRuntime.pin(context)), color = Color.White.copy(alpha = .55f), fontSize = 11.sp)
+                if (permissionGranted && MeloXLanRuntime.receiving()) {
+                    Text(if (reveal) "本机配对码 · ${MeloXLanRuntime.pin(context)}" else "查看本机配对码",
+                        color = Color.White.copy(alpha = .82f), fontSize = 12.sp,
+                        modifier = Modifier.clickable { reveal = !reveal }.padding(vertical = 12.dp))
+                }
                 if (connected) {
                     Text(
                         stringResource(R.string.lan_close_device), color = Color.White.copy(alpha = .75f), fontSize = 11.sp,
@@ -374,13 +422,33 @@ internal fun MeloXLanOutputPanel(
         },
     )
 
+    if (visible && addressDialog) MeloXGlassDialog(visible = true, onDismiss = { addressDialog = false }) {
+        Text("按 IP 查找 Lunora", fontWeight = FontWeight.Bold)
+        Text("输入对方「设置 → 局域网秒播」中的局域网 IPv4 地址，无需端口。", fontSize = 13.sp,
+            modifier = Modifier.padding(vertical = 10.dp))
+        MeloXGlassTextField(value = address,
+            onValueChange = { if (it.trim().length <= 15) address = it.trim() },
+            placeholder = { Text("192.168.1.10") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii))
+        if (address.isNotEmpty() && !validLanAddress(address)) Text("请填写有效的私有 IPv4 地址", fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LanOutputAction("取消", true, Modifier.weight(1f)) { addressDialog = false }
+            LanOutputAction("查找", validLanAddress(address), Modifier.weight(1f)) {
+                directed = address
+                addressDialog = false
+                refreshTick++
+            }
+        }
+    }
+
     MeloXGlassDialog(visible = visible && pinTarget != null, onDismiss = { pinTarget = null; pin = "" }) {
         Text(stringResource(R.string.lan_pin_title), fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.lan_pin_hint, pinTarget?.name.orEmpty()), fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+        Text("在 ${pinTarget?.name.orEmpty()} 的「设置 → 局域网秒播」中查看配对码", fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
         MeloXGlassTextField(
             value = pin,
-            onValueChange = { pin = it.filter(Char::isDigit).take(4) },
+            onValueChange = { pin = it.filter { c -> c in '0'..'9' }.take(4) },
             placeholder = { Text(stringResource(R.string.lan_pin_hint_short)) },
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         )
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -9,20 +9,21 @@ import java.net.NetworkInterface
 import java.util.UUID
 import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 private const val TAG = "MeloXLan"
 
-internal fun localIpv4Address(): String? = runCatching {
+private fun lanInterfaces() = runCatching {
     NetworkInterface.getNetworkInterfaces().toList()
-        .asSequence()
-        .filter { it.isUp && !it.isLoopback }
-        .flatMap { it.inetAddresses.toList().asSequence() }
-        .filterIsInstance<java.net.Inet4Address>()
-        .firstOrNull { it.isSiteLocalAddress }
-        ?.hostAddress
-}.getOrNull()
+        .filter { it.isUp && !it.isLoopback && !it.isPointToPoint }
+        .sortedBy { if (it.name.startsWith("wlan") || it.name.startsWith("eth")) 0 else 1 }
+        .flatMap { it.interfaceAddresses }
+        .filter { it.address is java.net.Inet4Address && it.address.isSiteLocalAddress }
+}.getOrDefault(emptyList())
+
+internal fun localIpv4Address(): String? = lanInterfaces().firstOrNull()?.address?.hostAddress
 
 /**
  * Answers discovery probes on UDP 47830. One responder lives as long as the
@@ -56,7 +57,7 @@ internal class MeloXLanDiscoveryResponder(
             socket = udp
             try {
                 val buffer = ByteArray(8 * 1024)
-                while (running) {
+                while (running && !udp.isClosed) {
                     val packet = DatagramPacket(buffer, buffer.size)
                     runCatching { udp.receive(packet) }
                         .onFailure { if (running) Log.w(TAG, "Discovery receive failed", it) }
@@ -74,7 +75,7 @@ internal class MeloXLanDiscoveryResponder(
         val message = runCatching { JSONObject(text) }.getOrNull() ?: return
         if (message.optString("magic") != MELOX_LAN_MAGIC) return
         if (message.optInt("v", 0) != MELOX_LAN_VERSION) return
-        if (message.optString("type") != "discover" && message.optString("type") != "announce") return
+        if (message.optString("type") != "discover") return
         val peerId = message.optString("deviceId")
         val trusted = isTrusted(peerId)
         val reply = JSONObject()
@@ -87,7 +88,7 @@ internal class MeloXLanDiscoveryResponder(
             .put("model", android.os.Build.MODEL.orEmpty())
             .put("appVersion", identity.appVersion)
             .put("port", controlPort())
-            .put("pinRequired", !trusted)
+            .put("pinRequired", true)
             .put("trusted", trusted)
             .put("capabilities", meloXJsonStringArray(listOf("control", "cast", "transfer", "together", MELOX_LAN_BARRIER)))
             .put("address", localIpv4Address().orEmpty())
@@ -105,7 +106,6 @@ internal class MeloXLanDiscoveryResponder(
         running = false
         runCatching { socket?.close() }
         socket = null
-        thread?.join(500)
         thread = null
     }
 }
@@ -114,6 +114,7 @@ internal object MeloXLanDiscovery {
     suspend fun scan(
         identity: MeloXLanPreferences,
         timeoutMs: Long = 1_500L,
+        target: String? = null,
     ): List<MeloXLanDevice> = withContext(Dispatchers.IO) {
         val devices = linkedMapOf<String, MeloXLanDevice>()
         val udp = DatagramSocket().apply { broadcast = true }
@@ -125,43 +126,40 @@ internal object MeloXLanDiscovery {
                 .put("deviceId", identity.deviceId)
                 .put("nonce", UUID.randomUUID().toString())
             val bytes = request.toString().toByteArray(Charsets.UTF_8)
-            val broadcast = runCatching { InetAddress.getByName("255.255.255.255") }.getOrNull()
-            if (broadcast != null) {
-                runCatching {
-                    udp.send(DatagramPacket(bytes, bytes.size, broadcast, MELOX_LAN_DISCOVERY_PORT))
+            val destinations = if (target == null) {
+                lanInterfaces().mapNotNull { it.broadcast }.toMutableSet().apply {
+                    add(InetAddress.getByName("255.255.255.255"))
                 }
+            } else {
+                require(validLanAddress(target))
+                setOf(InetAddress.getByName(target))
             }
-            // Some Android builds drop global broadcast; also send to the
-            // site-local interface broadcast address when available.
-            localIpv4Address()?.let { local ->
-                val parts = local.split('.')
-                if (parts.size == 4) {
-                    val directed = runCatching {
-                        InetAddress.getByName("${parts[0]}.${parts[1]}.${parts[2]}.255")
-                    }.getOrNull()
-                    if (directed != null) {
-                        runCatching {
-                            udp.send(DatagramPacket(bytes, bytes.size, directed, MELOX_LAN_DISCOVERY_PORT))
-                        }
-                    }
-                }
+            var sent = false
+            for (address in destinations) {
+                if (runCatching { udp.send(DatagramPacket(bytes, bytes.size, address, MELOX_LAN_DISCOVERY_PORT)) }.isSuccess) sent = true
             }
-            val deadline = System.currentTimeMillis() + timeoutMs
+            if (!sent) throw java.io.IOException("LAN discovery unavailable")
+            val deadline = android.os.SystemClock.elapsedRealtime() + timeoutMs
             val buffer = ByteArray(16 * 1024)
-            while (System.currentTimeMillis() < deadline) {
-                udp.soTimeout = (deadline - System.currentTimeMillis()).coerceAtMost(250L).toInt().coerceAtLeast(1)
+            while (true) {
+                coroutineContext.ensureActive()
+                val remaining = deadline - android.os.SystemClock.elapsedRealtime()
+                if (remaining <= 0) break
+                udp.soTimeout = remaining.coerceAtMost(250L).toInt()
                 val packet = DatagramPacket(buffer, buffer.size)
-                val received = runCatching { udp.receive(packet) }.isSuccess
-                if (!received) continue
+                try { udp.receive(packet) } catch (_: java.net.SocketTimeoutException) { continue }
                 val message = runCatching {
                     JSONObject(String(packet.data, packet.offset, packet.length, Charsets.UTF_8))
                 }.getOrNull() ?: continue
                 if (message.optString("magic") != MELOX_LAN_MAGIC) continue
-                if (message.optString("type") != "announce") continue
+                if (message.optString("type") != "announce" || message.optInt("v") != MELOX_LAN_VERSION) continue
+                if (message.optString("nonce") != request.optString("nonce")) continue
                 val deviceId = message.optString("deviceId")
                 if (deviceId.isBlank() || deviceId == identity.deviceId) continue
-                val address = message.optString("address").ifBlank { packet.address.hostAddress.orEmpty() }
+                val address = packet.address.hostAddress ?: continue
+                if (!validLanAddress(address) || (target != null && address != target)) continue
                 val port = message.optInt("port", MELOX_LAN_DEFAULT_PORT)
+                if (port !in 1024..65535) continue
                 devices[deviceId] = MeloXLanDevice(
                     deviceId = deviceId,
                     name = message.optString("name").ifBlank { "Lunora" },
@@ -177,6 +175,7 @@ internal object MeloXLanDiscovery {
                     }.orEmpty(),
                     playback = MeloXLanPlayback.fromJson(message.optJSONObject("state")),
                 )
+                if (target != null) break
             }
         } finally {
             runCatching { udp.close() }
