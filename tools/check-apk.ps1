@@ -18,11 +18,17 @@ if (!$BuildTools) {
 }
 $exe = if ($IsWindows) { '.exe' } else { '' }
 $scriptExt = if ($IsWindows) { '.bat' } else { '' }
-$certificate = & "$BuildTools/apksigner$scriptExt" verify --print-certs $Apk
+$certificate = & "$BuildTools/apksigner$scriptExt" verify --verbose --print-certs $Apk
 if ($LASTEXITCODE) { throw 'APK signature verification failed' }
-$signers = @($certificate | ForEach-Object {
-    if ($_ -match '^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]{64})') { $Matches[1] }
+# Newer build tools report a certificate per scheme (V2 Signer, V3 Signer).
+# Require one signer and the same SHA-256 across every reported scheme.
+$counts = @($certificate | ForEach-Object {
+    if ($_ -match '^Number of signers: (\d+)$') { [int]$Matches[1] }
 })
+if ($counts.Count -ne 1 -or $counts[0] -ne 1) { throw 'Expected a single APK signer' }
+$signers = @($certificate | ForEach-Object {
+    if ($_ -match '^(?:V\d+(?:\.\d+)? )?Signer(?: #\d+)?:? certificate SHA-256 digest: ([a-f0-9]{64})$') { $Matches[1] }
+} | Sort-Object -Unique)
 if ($signers.Count -ne 1 -or ($CertificateSha256 -and $signers[0] -ne $CertificateSha256)) {
     throw 'Unexpected signing certificate'
 }
