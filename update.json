@@ -1,9 +1,9 @@
 {
-  "version": "0.10.65",
-  "name": "Lunora 0.10.65",
-  "pageUrl": "https://github.com/BobLv1018/Lunora-Android/releases/tag/v0.10.65",
-  "apkUrl": "https://github.com/BobLv1018/Lunora-Android/releases/download/v0.10.65/Lunora-0.10.65-arm.apk",
-  "apkName": "Lunora-0.10.65-arm.apk",
-  "notes": "手机横屏恢复玻璃播控。点击封面看歌词，切换歌词、队列和评论时可在封面下方控制播放。音量栏按窗口宽度排布，开启天际歌词后可从更多菜单进入。",
+  "version": "0.10.66",
+  "name": "Lunora 0.10.66",
+  "pageUrl": "https://github.com/BobLv1018/Lunora-Android/releases/tag/v0.10.66",
+  "apkUrl": "https://github.com/BobLv1018/Lunora-Android/releases/download/v0.10.66/Lunora-0.10.66-arm.apk",
+  "apkName": "Lunora-0.10.66-arm.apk",
+  "notes": "播放器采用高对比度播放键与统一玻璃工具栏，长按设备图标可查看完整名称。手机横屏打开队列可在列表与 3D 封面之间切换，滑动只浏览，点其他封面才切歌。",
   "securityCritical": false
 }
