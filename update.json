@@ -1,9 +1,9 @@
 {
-  "version": "0.10.34",
-  "name": "Lunora 0.10.34",
-  "pageUrl": "https://github.com/BobLv1018/Lunora-Android/releases/tag/v0.10.34",
-  "apkUrl": "https://github.com/BobLv1018/Lunora-Android/releases/download/v0.10.34/Lunora-0.10.34-arm.apk",
-  "apkName": "Lunora-0.10.34-arm.apk",
-  "notes": "Android 正式版。改进手机底栏和平板侧栏拖动，电视新增网易云扫码、播放历史和歌词回弹。局域网接收默认关闭，保留已保存的偏好。",
+  "version": "0.10.65",
+  "name": "Lunora 0.10.65",
+  "pageUrl": "https://github.com/BobLv1018/Lunora-Android/releases/tag/v0.10.65",
+  "apkUrl": "https://github.com/BobLv1018/Lunora-Android/releases/download/v0.10.65/Lunora-0.10.65-arm.apk",
+  "apkName": "Lunora-0.10.65-arm.apk",
+  "notes": "手机横屏恢复玻璃播控。点击封面看歌词，切换歌词、队列和评论时可在封面下方控制播放。音量栏按窗口宽度排布，开启天际歌词后可从更多菜单进入。",
   "securityCritical": false
 }

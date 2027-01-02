@@ -6,21 +6,29 @@
 
 [开始使用](#开始使用)　·　[三端操作](#三端如何操作)　·　[局域网连接](#在家里连接两台设备)　·　[构建](#开发与构建)　·　[测试范围](#测试范围与反馈)
 
-**[下载标准版 0.10.34 APK](https://github.com/BobLv1018/Lunora-Android/releases/download/v0.10.34/Lunora-0.10.34-arm.apk)**　·　[版本说明与校验文件](https://github.com/BobLv1018/Lunora-Android/releases/tag/v0.10.34)　·　[反馈问题](https://github.com/BobLv1018/Lunora-Android/issues)　·　[许可证](LICENSE)
+**[下载标准版 0.10.65 APK](https://github.com/BobLv1018/Lunora-Android/releases/download/v0.10.65/Lunora-0.10.65-arm.apk)**　·　[版本说明与校验文件](https://github.com/BobLv1018/Lunora-Android/releases/tag/v0.10.65)　·　[反馈问题](https://github.com/BobLv1018/Lunora-Android/issues)　·　[许可证](LICENSE)
 
-**[下载独立包名版 0.10.35 APK](https://github.com/BobLv1018/Lunora-Android/releases/download/kugou-v0.10.35/Lunora-0.10.35-kugou-arm.apk)**　·　[版本说明与校验文件](https://github.com/BobLv1018/Lunora-Android/releases/tag/kugou-v0.10.35)
+**[下载独立包名版 0.10.65 APK](https://github.com/BobLv1018/Lunora-Android/releases/download/kugou-v0.10.65/Lunora-0.10.65-kugou-arm.apk)**　·　[版本说明与校验文件](https://github.com/BobLv1018/Lunora-Android/releases/tag/kugou-v0.10.65)
 
 > **请先核对包名。** 独立版是 Lunora，和酷狗音乐官方应用没有隶属关系。它使用 `com.kugou.android`，无法与使用该包名的酷狗音乐共存。已安装酷狗音乐请选上面的标准版。签名不同的测试版不能直接覆盖，请保留原应用与数据。标准版和独立版各自保存账号与曲库，不会自动迁移。
 
 | 安装要求 | 标准版与独立版 |
 | --- | --- |
 | 系统与架构 | Android 7.0（API 24）及以上，ARM64 或 ARMv7 |
-| 标准版文件 | `Lunora-0.10.34-arm.apk`，约 73.3 MiB，包含两种 ARM 架构 |
-| 标准版标识 | `com.luna.music`，版本号 0.10.34，版本代码 148 |
-| 独立版 | `Lunora-0.10.35-kugou-arm.apk`，`com.kugou.android`，版本代码 149，双 ARM 架构 |
+| 标准版文件 | `Lunora-0.10.65-arm.apk`，约 73.3 MiB，包含两种 ARM 架构 |
+| 标准版标识 | `com.luna.music`，版本号 0.10.65，版本代码 179 |
+| 独立版 | `Lunora-0.10.65-kugou-arm.apk`，`com.kugou.android`，版本代码 179，双 ARM 架构 |
 | 支持范围 | 手机、平板与折叠屏、Android TV。另含安卓手表界面，未纳入本次三端回归 |
 
 > **第一次使用建议先选本地音乐。** 公开版没有内置开发者私有服务参数、登录凭据、第三方音源脚本或 MusicKit SDK。在线服务的登录、推荐、会员状态、歌词和播放可能受平台接口、地区与账号权限限制。登录成功也不保证每首歌都能播放。
+
+## 0.10.65 · 手机横屏播放
+
+- 在全屏播放器里把手机横过来。封面在左，进度、音质和玻璃播放键在右。轻点封面查看歌词，长按可预览大图。
+- 打开歌词、队列或评论后，播控移到封面下方。可拖动进度条预览歌词，闲置后轻点歌词区域可唤回控件。开启天际歌词的用户可从「更多」进入。
+- 音量条按显示设置与窗口宽度摆放。不同机型的安全区、玻璃效果和手势反馈会有差异。
+
+本版从公开发行源码移植横屏改动，版本号与开发版对齐。公开版不包含私人服务配置、QNN 及开发版的全部实验功能。
 
 ## 独立版 0.10.35 的新功能
 
@@ -36,7 +44,7 @@
 2. 选择本地音乐，按提示允许读取音频，添加音乐目录或扫描本机。音乐文件仍保存在原位置。联网使用时，只登录自己的账号，选择有权使用的服务。
 3. 点击迷你播放器展开全屏。歌词的翻译、逐字时间、分唱与和声依赖歌词文件提供的数据。普通逐行 LRC 无法还原真实逐字演唱时间。
 
-**标准版从预览版升级**　本仓库 0.10.31 标准包名预览版和 0.10.34 标准版的包名及签名相同，支持覆盖升级。其他渠道的同名 APK 可能采用不同签名，无法直接覆盖。建议先在手机或平板的「设置 → 通用」导出偏好，电视在「设置 → 导出配置」操作。配置文件不含登录凭据，也不能代替音乐文件和曲库备份。若系统提示签名冲突或降级，请保留原应用及数据，核对包名、版本和来源。不同包名不会自动迁移数据。即使包名和签名相同，从个人定制包切到公开版也可能缺少原来的服务参数。
+**标准版从预览版升级**　本仓库 0.10.31 标准包名预览版和 0.10.65 标准版的包名及签名相同，支持覆盖升级。其他渠道的同名 APK 可能采用不同签名，无法直接覆盖。建议先在手机或平板的「设置 → 通用」导出偏好，电视在「设置 → 导出配置」操作。配置文件不含登录凭据，也不能代替音乐文件和曲库备份。若系统提示签名冲突或降级，请保留原应用及数据，核对包名、版本和来源。不同包名不会自动迁移数据。即使包名和签名相同，从个人定制包切到公开版也可能缺少原来的服务参数。
 
 ## 可以做什么
 
@@ -90,11 +98,11 @@
 将 APK 和同名 `.sha256` 文件放在同一目录。Windows 在 PowerShell 中执行以下两行，对比输出中的 SHA-256 值。
 
 ```powershell
-Get-FileHash .\Lunora-0.10.34-arm.apk -Algorithm SHA256
-Get-Content .\Lunora-0.10.34-arm.apk.sha256
+Get-FileHash .\Lunora-0.10.65-arm.apk -Algorithm SHA256
+Get-Content .\Lunora-0.10.65-arm.apk.sha256
 ```
 
-独立版将示例文件名替换为 `Lunora-0.10.35-kugou-arm.apk`，校验文件名在其后加 `.sha256`。Linux 可运行 `sha256sum -c Lunora-0.10.34-arm.apk.sha256`，macOS 可运行 `shasum -a 256 -c Lunora-0.10.34-arm.apk.sha256`。校验值不一致时请重新下载。
+独立版将示例文件名替换为 `Lunora-0.10.65-kugou-arm.apk`，校验文件名在其后加 `.sha256`。Linux 可运行 `sha256sum -c Lunora-0.10.65-arm.apk.sha256`，macOS 可运行 `shasum -a 256 -c Lunora-0.10.65-arm.apk.sha256`。校验值不一致时请重新下载。
 
 **公开版签名证书**　使用 Android SDK 的 `apksigner verify --print-certs` 检查时，签名证书 SHA-256 应与下列值一致。这是可跨版本核对的证书指纹。每个版本的 APK 文件校验值请在对应发布页查看。
 
@@ -122,6 +130,8 @@ Windows 将 `./gradlew` 换成 `.\gradlew.bat`。调试包位于 `app/build/outp
 `-PlunoraDistribution=true` 会跳过本机在线服务参数并合并所选架构。自行构建且有授权时，可在关闭分发选项后参照 [字段表](service-fields.properties) 配置本地 `secrets.properties`。编译进 APK 的常量可以被读取，不要嵌入个人凭据或提交密钥。
 
 ## 测试范围与反馈
+
+- 0.10.65 公开发行源码通过 27 项专项测试。已核对两包的签名、包名、架构和对齐，从 Releases 下载后逐个核对 SHA-256。未改动的原生库沿用已核验的上一版公开构建。开发版另在 840 × 365 和 640 × 320 的模拟窗口检查横屏切页与控件布局。未在真机上验证音频播放和玻璃效果。
 
 - 独立版 0.10.35 通过 25 项单元测试，含模拟接口的热播排序、音质回退、会员等级与更新分流。通过发布前关键 Lint 检查与 R8 构建，核对了签名、包名、架构和对齐。另在开发环境通过 17 项专项测试，与前述用例有重叠。未使用真实会员账号验证登录、音质或跨设备播放，未在所有机型验证频闪情况。
 
