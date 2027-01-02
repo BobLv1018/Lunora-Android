@@ -16,6 +16,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.selected as isPageSelected
 import androidx.compose.foundation.clickable
@@ -75,7 +77,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import com.lladlam.melox.ui.glass.HeartPulseVectorIcon
-import com.lladlam.melox.ui.glass.meloXScenePageDisc
 import com.lladlam.melox.ui.glass.playerControlGlass
 import com.lladlam.melox.ui.glass.liquidPress
 import androidx.compose.ui.graphics.graphicsLayer
@@ -113,7 +114,6 @@ import com.lladlam.melox.playback.CrossProviderPlaybackRuntime
 import com.lladlam.melox.playback.ProviderPlaybackQualityRuntime
 import com.lladlam.melox.ui.glass.meloXLiquidButton
 import com.lladlam.melox.ui.glass.liquidTransportLens
-import com.lladlam.melox.ui.glass.liquidEnabled
 import com.lladlam.melox.ui.glass.MeloXPlaybackModeGlyph
 import com.lladlam.melox.ui.glass.MeloXSymbol
 import com.lladlam.melox.ui.glass.MeloXSymbolIcon
@@ -532,11 +532,11 @@ internal fun SceneQualityChip(
             modifier = modifier
                 .height(48.dp)
                 .meloXLiquidButton(
-                    shape = RoundedCornerShape(7.dp),
+                    shape = RoundedCornerShape(9.dp),
                     surfaceColor = Color.White.copy(alpha = 0.10f),
                     lensRadius = 6.dp,
                     refractionHeight = 9.dp,
-                )
+                ).background(Color(0x66151A25), RoundedCornerShape(9.dp))
                 .padding(horizontal = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -630,11 +630,11 @@ internal fun SceneQualityChip(
                 }
                 .height(48.dp)
                 .meloXLiquidButton(
-                    shape = RoundedCornerShape(7.dp),
+                    shape = RoundedCornerShape(9.dp),
                     surfaceColor = Color.White.copy(alpha = 0.10f),
                     lensRadius = 6.dp,
                     refractionHeight = 9.dp,
-                )
+                ).background(Color(0x66151A25), RoundedCornerShape(9.dp))
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
@@ -730,7 +730,7 @@ internal fun SceneTransportControls(
     val haptic = rememberPlayerButtonHaptic()
     val rowHeight = if (compact) 70.dp else 82.dp
     val buttonSize = if (compact) 52.dp else 64.dp
-    val sideGlyph = if (phoneLandscape) 21.dp else if (compact) 28.dp else 34.dp
+    val sideGlyph = if (phoneLandscape) 19.dp else if (compact) 21.dp else 25.dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -741,7 +741,6 @@ internal fun SceneTransportControls(
         SceneTransportButton(
             kind = SceneGlyphKind.Backward,
             visualSize = sideGlyph,
-            phoneLandscape = phoneLandscape,
             size = buttonSize,
             onClick = {
                 haptic()
@@ -754,7 +753,6 @@ internal fun SceneTransportControls(
         SceneTransportButton(
             kind = SceneGlyphKind.Forward,
             visualSize = sideGlyph,
-            phoneLandscape = phoneLandscape,
             size = buttonSize,
             onClick = {
                 haptic()
@@ -785,12 +783,12 @@ private fun ScenePlayPauseButton(
     //   Canvas + Paint + 字形度量全重建）。保留 `State<Float>`、只在绘制相位读，
     //   动画全程零重组。同理见下面 `morph.scale`。
     val pressScale = animateFloatAsState(
-        targetValue = if (pressed && !liquidEnabled()) 0.93f else 1f,
+        targetValue = if (pressed) .93f else 1f,
         animationSpec = spring(dampingRatio = 1f, stiffness = 1500f),
         label = "scene-play-pause-press",
     )
     val buttonSize = if (compact) 52.dp else 64.dp
-    val glyphSize = if (phoneLandscape) 30.dp else if (compact) 40.dp else 48.dp
+    val glyphSize = if (phoneLandscape) 21.dp else if (compact) 23.dp else 27.dp
 
     // ★ 还原 Apple Music 播放/暂停形变：一次连续的「收缩 → 谷底换字 → 弹簧弹回」。
     //
@@ -824,13 +822,17 @@ private fun ScenePlayPauseButton(
         modifier = Modifier
             .size(buttonSize)
             .dockPart(DockPart.Play)
+            .semantics { contentDescription = if (state.isPlaying) "暂停" else "播放" }
+            .graphicsLayer {
+                scaleX = pressScale.value
+                scaleY = pressScale.value
+            }
+            .shadow(6.dp, CircleShape, clip = false)
             .liquidTransportLens(buttonSize, Color.White, LocalMeloXPlayerControlsEnabled.current, play = true)
-            // ★ 2026-11-07（用户：「pause 放大回退时会被切掉」）：**不要**在这里 clip 圆形。
-            //   形变回弹的弹簧会过冲到 ~1.099，字形按画布矩阵放大后墨迹探出这个固定
-            //   `buttonSize` 的圆 ⇒ 过冲那一帧的暂停竖条上下外角 / 播放三角尖被裁掉。
-            //   而这颗键 `indication = null`、又没有任何背景，clip 除了裁字形之外毫无作用。
-            //   ⚠ 命中区由 `.size(buttonSize)` 决定，与 clip 无关 ⇒ 删掉不改变交互。
+            .background(Color.White.copy(alpha = .96f), CircleShape)
+            // Keep the morph unclipped so the spring can overshoot the glyph box.
             .clickable(
+                role = Role.Button,
                 interactionSource = interaction,
                 indication = null,
                 // ⚠ 过渡期禁用（用户报障「缩小播放器里的暂停还能点」）。
@@ -852,15 +854,16 @@ private fun ScenePlayPauseButton(
             //   ⚠ 顺带把按压压缩也并进来（原来在 graphicsLayer 里）：
             //     两者相乘后一次性变换，避免「先位图缩 0.93 再位图缩 0.22」的两段采样。
             .drawWithContent {
-                val s = pressScale.value * morph.scale.value
+                val s = morph.scale.value
                 if (s == 1f) drawContent() else scale(s) { this@drawWithContent.drawContent() }
             },
         contentAlignment = Alignment.Center,
     ) {
         SceneCupertinoGlyph(
             kind = if (morph.displayIsPlaying) SceneGlyphKind.Pause else SceneGlyphKind.Play,
-            modifier = Modifier.size(glyphSize),
-            color = Color.White,
+            modifier = Modifier.offset(x = if (morph.displayIsPlaying) 0.dp else 1.dp).size(glyphSize),
+            color = Color(0xff171922),
+            transportSize = glyphSize,
         )
     }
 }
@@ -869,7 +872,6 @@ private fun ScenePlayPauseButton(
 private fun SceneTransportButton(
     kind: SceneGlyphKind,
     visualSize: Dp,
-    phoneLandscape: Boolean = false,
     size: Dp = 64.dp,
     onClick: () -> Unit,
 ) {
@@ -879,7 +881,7 @@ private fun SceneTransportButton(
     //   `pressScale.value`）。用 `by` 会把值在**组合期**展开成 Float ⇒ 按压那 0.2s 里
     //   每帧重组整颗按钮，而它只影响一层 transform，白白多一整套 composition。
     val pressScale = animateFloatAsState(
-        targetValue = if (pressed && !liquidEnabled()) 0.84f else 1f,
+        targetValue = if (pressed) .87f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = 620f,
@@ -947,13 +949,14 @@ private fun SceneTransportButton(
         modifier = Modifier
             .size(size)
             .dockPart(if (forward) DockPart.Next else DockPart.Previous)
-            .liquidTransportLens(size, Color.White, LocalMeloXPlayerControlsEnabled.current)
+            .semantics { contentDescription = if (forward) "下一首" else "上一首" }
             .graphicsLayer {
                 scaleX = pressScale.value
                 scaleY = pressScale.value
             }
             .clip(CircleShape)
             .clickable(
+                role = Role.Button,
                 interactionSource = interaction,
                 indication = null,
                 // ⚠ 过渡期禁用（上一首 / 下一首）。
@@ -973,9 +976,8 @@ private fun SceneTransportButton(
         MeloXChevronConveyorGlyph(
             forward = forward,
             color = Color.White,
-            // 与 `SceneCupertinoGlyph` 里 Backward/Forward 分支的 34.sp **严格同值**
-            // ⇒ 静止态（sv=0）与原静态字形逐像素相同。
-            textSizeSp = if (phoneLandscape) with(LocalDensity.current) { visualSize.toSp() } else 34.sp,
+            // Match the fallback glyph in physical pixels even with large system fonts.
+            textSizeSp = with(LocalDensity.current) { visualSize.toSp() },
             // ★ 绘制期读动画值（唯一正确的读法）：在 draw 阶段被登记为快照依赖
             //   ⇒ 弹簧每帧变化只让那块 Canvas 重绘，不触发上层 composition。
             scrollProvider = { scroll.value },
@@ -2123,11 +2125,16 @@ internal fun ScenePageSelector(
 ) {
     val context = LocalContext.current
     val rowHeight = if (compact) 42.dp else 50.dp
-    val hPadding = if (compact) 2.dp else 6.dp
+    val hPadding = if (compact) 4.dp else 8.dp
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(rowHeight)
+            // Sample the artwork once for the strip. A dark wash protects the icons
+            // when the artwork behind the glass is nearly white.
+            .playerControlGlass(Color.Black.copy(alpha = .12f), CircleShape, enabled = false)
+            .background(Color(0x80111520), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = .13f), CircleShape)
             .padding(horizontal = hPadding),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -2197,11 +2204,11 @@ internal fun ScenePageSelector(
                     // 基座直径较原值缩 5%（20→19dp / 18→17.1dp），2026-10-17 用户要求**再**收
                     // 5%（×0.95 ⇒ 0.9025），并整体朝右上挪 1.5dp，让徽标与列表按钮本体的
                     // 图标/触控气泡脱开、不再相贴（2026-10-15 用户要求）。
-                    val badgeSize = (if (compact) 18.dp else 20.dp) * SCENE_BADGE_SCALE
+                    val badgeSize = (if (compact) 16.dp else 18.dp) * SCENE_BADGE_SCALE
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = 1.5.dp, y = (-1.5).dp)
+                            .offset(x = 1.dp, y = 1.dp)
                             .size(badgeSize)
                             .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.42f)),
@@ -2316,7 +2323,7 @@ private fun ScenePageButton(
     val glyphSize = if (compact) 18.dp else 22.dp
     // ★ 圆盘比按钮本体小一圈（2026-10-01 用户反馈「圆太大」）。按钮本体仍是热区，
     //   只有可见的玻璃圆盘收小；图标按 buttonSize 居中，与圆盘同心。
-    val discSize = buttonSize * 0.8f
+    val discSize = if (compact) 34.dp else 40.dp
 
     Box(
         modifier = Modifier
@@ -2327,7 +2334,6 @@ private fun ScenePageButton(
                 scaleY = s
             }
             // Queue motion is owned by its badge group. Clip inside the moving lens.
-            .playerControlGlass(Color.White.copy(alpha = .06f), enabled = enabled && kind != SceneGlyphKind.Queue)
             .clip(CircleShape)
             .semantics {
                 if (kind != SceneGlyphKind.AirPlay) isPageSelected = selected
@@ -2349,7 +2355,7 @@ private fun ScenePageButton(
     ) {
         // Always draw the same glyph, even when the backdrop or font contour is unavailable.
         if (selected) {
-            Box(Modifier.size(discSize).meloXScenePageDisc(Color.White.copy(alpha = .85f)))
+            Box(Modifier.size(discSize).background(Color.White.copy(alpha = .94f), CircleShape))
         }
         SceneCupertinoGlyph(
             kind = kind,
@@ -2549,6 +2555,7 @@ private fun SceneCupertinoGlyph(
     //   ~23dp 远大于 18dp 圆框 ⇒ 比两侧矢量按钮（AirPlay/Queue）明显大。横屏把 Lyrics
     //   收到 18.sp（墨迹≈18.8dp，与圆框同比例，与竖屏 22sp/22dp 一致），竖屏/Classic 不变。
     compact: Boolean = false,
+    transportSize: Dp = 27.dp,
 ) {
     if (useVectorGlyphs && kind in VECTOR_GLYPHS) {
         Canvas(modifier = modifier.meloXIconDrawingScale()) {
@@ -2678,20 +2685,12 @@ private fun SceneCupertinoGlyph(
                 com.lladlam.melox.ui.glass.MeloXSymbolVariant.Regular
             },
             iconSize = when (kind) {
-                // ★★ 2026-10-25：回到 48.sp。
-                //   曾一度改成 58.sp 去"补偿播放键偏小"，但那是在
-                //   `MeloXSymbolIcon` **还没有按字形墨迹归一**的前提下做的单点补丁。
-                //   现在归一化已在入口统一处理（`MeloXSymbolIcon` 的
-                //   `meloXInkFittedIconSize`）：play.fill 的 ink_h/em = 0.827、
-                //   forward.fill 的 0.767，两者会被自动拉到同一墨迹高度。
-                //   ⇒ 这里保持原始设计字号，**不要**再手改数字补偿 ——
-                //     否则与归一相乘（58 × 1.19 = 68.7sp）会明显过大。
-                SceneGlyphKind.Play, SceneGlyphKind.Pause -> 48.sp
+                SceneGlyphKind.Play, SceneGlyphKind.Pause -> with(LocalDensity.current) { transportSize.toSp() }
                 SceneGlyphKind.Backward, SceneGlyphKind.Forward -> 34.sp
-                SceneGlyphKind.Queue, SceneGlyphKind.Waveform -> 22.sp
+                SceneGlyphKind.Queue, SceneGlyphKind.Waveform -> with(LocalDensity.current) { (if (compact) 18.dp else 22.dp).toSp() }
                 // ★ 横屏(compact)圆框=18dp，SF 字形按 iconSize 画不收 box ⇒ 22.sp 墨迹~23dp
                 //   比两侧矢量按钮大；收到 18.sp（墨迹≈18.8dp，与圆框同比例，等于竖屏 22sp/22dp）。
-                SceneGlyphKind.Lyrics, SceneGlyphKind.Comments -> if (compact) 18.sp else 22.sp
+                SceneGlyphKind.Lyrics, SceneGlyphKind.Comments -> with(LocalDensity.current) { (if (compact) 18.dp else 22.dp).toSp() }
                 else -> 18.sp
             },
         )

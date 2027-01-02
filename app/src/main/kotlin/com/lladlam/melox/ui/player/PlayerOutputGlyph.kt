@@ -1,7 +1,9 @@
 package com.lladlam.melox.ui.player
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -24,8 +26,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lladlam.melox.playback.OutputStatus
-import com.lladlam.melox.ui.glass.playerControlGlass
-import androidx.compose.ui.platform.LocalDensity
 import com.lladlam.melox.playback.PlaybackTrackIdentity
 
 @Composable
@@ -36,19 +36,19 @@ internal fun OutputRouteButton(
     val device = rememberPlayerRoute()
     val shape = RoundedCornerShape(50)
     val enabled = LocalMeloXPlayerControlsEnabled.current
-    val density = LocalDensity.current
-    Column(modifier.width(if (compact) 76.dp else 88.dp).height(if (compact) 40.dp else 48.dp)
-        .playerControlGlass(Color.White.copy(alpha = .06f), shape, enabled)
+    val context = LocalContext.current
+    val label = listOf(device.name, device.path).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+    Box(modifier.size(if (compact) 40.dp else 48.dp)
         .clip(shape)
-        .semantics { contentDescription = "播放设备，" + device.path + "，" + device.name }
-        .clickable(enabled = enabled, role = Role.Button) { state.showOutputPicker = true }
-        .padding(horizontal = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        OutputGlyph(device.icon, ink.copy(alpha = .91f), Modifier.size(if (compact) 21.dp else 25.dp))
-        Text(device.name, color = ink.copy(alpha = .81f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            fontWeight = FontWeight.Medium,
-            fontSize = with(density) { minOf(if (compact) 10.sp.toDp() else 11.sp.toDp(), 13.dp).toSp() },
-            lineHeight = with(density) { 15.dp.toSp() })
+        .semantics { contentDescription = "播放设备，$label" }
+        .combinedClickable(enabled = enabled, role = Role.Button,
+            onClickLabel = "选择播放设备", onClick = { state.showOutputPicker = true },
+            onLongClickLabel = "显示完整设备名称", onLongClick = {
+                android.widget.Toast.makeText(context, label, android.widget.Toast.LENGTH_SHORT).show()
+            }), contentAlignment = Alignment.Center) {
+        OutputGlyph(device.icon, ink.copy(alpha = .92f), Modifier.size(if (compact) 22.dp else 26.dp))
+        if (device.remote) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(6.dp)
+            .background(Color(0xff75e5c0), shape))
     }
 }
 

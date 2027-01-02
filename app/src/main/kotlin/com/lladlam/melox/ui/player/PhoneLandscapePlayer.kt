@@ -197,8 +197,7 @@ internal fun PhoneLandscapePlayer(
                                         scrubPositionMs = scrub.previewPositionMs, shellTransitioning = shellTransitioning)
                                     MeloXNowPlayingPage.Comments -> PlayerCommentsPanel(state, Modifier.fillMaxSize(), ink = Color.White)
                                     MeloXNowPlayingPage.Queue -> CompositionLocalProvider(LocalQueueInk provides Color.White) {
-                                        MeloXQueuePanel(state = state, modifier = Modifier.fillMaxSize(), showSongHeader = false,
-                                            interactive = active, compact = true)
+                                        LandscapeQueue(state, active)
                                     }
                                     else -> Unit
                                 }
