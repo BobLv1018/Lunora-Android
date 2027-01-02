@@ -91,6 +91,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import com.lladlam.melox.ui.layout.currentViewportPixels
 import com.lladlam.melox.ui.layout.LocalLunoraViewport
+import com.lladlam.melox.ui.layout.MeloXDeviceProfile
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -188,11 +189,15 @@ fun MeloXIOSNowPlayingSharedHost(
     val context = LocalContext.current.applicationContext
     val window = rememberMeloXWindowInfo()
     val widePage = window.isLandscape && window.supportsPlayerTwoPane
-    val classicShell = MeloXSettingsRuntime.playerShell == MeloXPlayerShell.Classic
-    val pagePreference = if (classicShell) "playback_last_classic_page" else if (widePage) "playback_last_wide_page" else "playback_last_page"
-    val initialPage = if (widePage && !classicShell) MeloXNowPlayingPage.Lyrics else MeloXNowPlayingPage.Artwork
+    val phoneLandscape = window.isLandscape && window.deviceProfile == MeloXDeviceProfile.Phone &&
+        LocalLunoraViewport.current?.tabletRail != true
+    val classicPreference = MeloXSettingsRuntime.playerShell == MeloXPlayerShell.Classic
+    var showLandscapeSkyline by remember { mutableStateOf(false) }
+    val classicShell = if (phoneLandscape) !showLandscapeSkyline else classicPreference
+    val pagePreference = if (classicPreference) "playback_last_classic_page" else if (widePage) "playback_last_wide_page" else "playback_last_page"
+    val initialPage = if (widePage && !classicPreference) MeloXNowPlayingPage.Lyrics else MeloXNowPlayingPage.Artwork
     val rememberPlayerPage = MeloXSettingsPreferences.boolean(context, "playback_remember_page", true)
-    var page by androidx.compose.runtime.saveable.rememberSaveable(rememberPlayerPage, classicShell) {
+    var page by androidx.compose.runtime.saveable.rememberSaveable(rememberPlayerPage, classicPreference) {
         mutableStateOf(
             if (rememberPlayerPage) runCatching {
                 MeloXNowPlayingPage.valueOf(
@@ -243,7 +248,6 @@ fun MeloXIOSNowPlayingSharedHost(
         }
     }
     var actionsOverlayVisible by remember { mutableStateOf(false) }
-    var showLandscapeSkyline by remember { mutableStateOf(false) }
     var lyricsInterfaceHidden by remember { mutableStateOf(false) }
     val isLandscape = window.isLandscape
     val tabletStage = isLandscape && LocalLunoraViewport.current?.tabletRail == true
@@ -338,7 +342,7 @@ fun MeloXIOSNowPlayingSharedHost(
     val openLandscapeSkyline: () -> Unit = {
         showActions = false
         showQuality = false
-        if (page == MeloXNowPlayingPage.Queue) {
+        if (page == MeloXNowPlayingPage.Queue || (phoneLandscape && page != MeloXNowPlayingPage.Lyrics)) {
             transitionSourcePage = page
             page = MeloXNowPlayingPage.Lyrics
             if (rememberPlayerPage) {
@@ -731,7 +735,7 @@ fun MeloXIOSNowPlayingSharedHost(
         }
         when {
             showComments -> toggleComments()
-            MeloXSettingsRuntime.playerShell == MeloXPlayerShell.Classic && page != MeloXNowPlayingPage.Artwork -> {
+            classicShell && page != MeloXNowPlayingPage.Artwork -> {
                 transitionSourcePage = page
                 page = MeloXNowPlayingPage.Artwork
                 if (rememberPlayerPage) MeloXSettingsPreferences.setString(context, pagePreference, page.name)
@@ -1423,6 +1427,8 @@ fun MeloXIOSNowPlayingSharedHost(
                                 )
                             }
                             MeloXClassicNowPlayingScene(
+                                phoneLandscape = phoneLandscape,
+                                shellTransitioning = transitionInFlightState,
                                 sharedCover = classicCover,
                                 fromCard = suppressOriginSharedTransition,
                                 onArtist = { onNavigateSearch(state.artist, MeloXSearchKind.Artists) },
@@ -1493,7 +1499,7 @@ fun MeloXIOSNowPlayingSharedHost(
             }
 
             // Keep the artwork outside the shell's clip, above the expanding backdrop.
-            if (MeloXSettingsRuntime.playerShell != MeloXPlayerShell.Classic) {
+            if (!classicShell) {
                 SharedArtworkDestination(
                     headerMotion = headerMotion,
                     state = state,
@@ -1537,12 +1543,10 @@ fun MeloXIOSNowPlayingSharedHost(
                 onNavigateSearch = onNavigateSearch,
                 onLocalMetadataChanged = onLocalMetadataChanged,
                 onEditMetadata = onEditMetadata,
-                // ★ 只有**平板双栏**才把「天际歌词」挂进 ⋯ 更多：手机横屏的天际入口仍是右列
-                //   曲名栏上那枚字形按钮（`LandscapeSongHeader`），竖屏则从来进不去天际。
-                //   ⚠ 这里**不看** `MeloXSettingsRuntime.skylineEnabled`：那个开关的语义是
-                //   「横屏**自动**启用」（进歌词页就自动进天际），手动点菜单位置属于显式意图，
-                //   关掉自动时更应该给一条手动通道，否则平板双栏就彻底没有天际入口了。
-                onShowSkyline = if (!classicShell && twoPane) openLandscapeSkyline else null,
+                // Keep the original skyline command in the compact phone's overflow menu.
+                onShowSkyline = if ((!classicShell && twoPane) ||
+                    (phoneLandscape && !showLandscapeSkyline && MeloXSettingsRuntime.skylineEnabled)
+                ) openLandscapeSkyline else null,
             )
             MeloXQualitySelectionOverlay(
                 state = state,

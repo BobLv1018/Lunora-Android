@@ -100,7 +100,16 @@ internal fun MeloXClassicNowPlayingScene(
     fromCard: Boolean = false,
     onArtist: () -> Unit = {},
     grabber: Modifier = Modifier,
+    phoneLandscape: Boolean,
+    shellTransitioning: State<Boolean>,
 ) {
+    if (phoneLandscape) {
+        PhoneLandscapePlayer(
+            state, page, onPageChanged, onDismiss, onShowActions, onShowQuality,
+            expansion, sharedCover, fromCard, grabber, shellTransitioning,
+        )
+        return
+    }
     val window = rememberMeloXWindowInfo()
     val enabled = LocalMeloXPlayerControlsEnabled.current
     val details = page != MeloXNowPlayingPage.Artwork

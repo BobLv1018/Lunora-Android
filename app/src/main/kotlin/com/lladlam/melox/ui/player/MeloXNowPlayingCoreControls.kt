@@ -724,12 +724,13 @@ private fun localTrackQualityLabel(record: LocalTrackRecord): String {
 internal fun SceneTransportControls(
     state: MeloXPlaybackUiState,
     compact: Boolean = false,
+    phoneLandscape: Boolean = false,
 ) {
     // ★ 2026-12 触感反馈：上一首 / 下一首（播放键在 ScenePlayPauseButton 内）。
     val haptic = rememberPlayerButtonHaptic()
     val rowHeight = if (compact) 70.dp else 82.dp
     val buttonSize = if (compact) 52.dp else 64.dp
-    val sideGlyph = if (compact) 28.dp else 34.dp
+    val sideGlyph = if (phoneLandscape) 21.dp else if (compact) 28.dp else 34.dp
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -740,6 +741,7 @@ internal fun SceneTransportControls(
         SceneTransportButton(
             kind = SceneGlyphKind.Backward,
             visualSize = sideGlyph,
+            phoneLandscape = phoneLandscape,
             size = buttonSize,
             onClick = {
                 haptic()
@@ -747,11 +749,12 @@ internal fun SceneTransportControls(
             },
         )
         Spacer(Modifier.weight(1f))
-        ScenePlayPauseButton(state, compact = compact)
+        ScenePlayPauseButton(state, compact = compact, phoneLandscape = phoneLandscape)
         Spacer(Modifier.weight(1f))
         SceneTransportButton(
             kind = SceneGlyphKind.Forward,
             visualSize = sideGlyph,
+            phoneLandscape = phoneLandscape,
             size = buttonSize,
             onClick = {
                 haptic()
@@ -766,6 +769,7 @@ internal fun SceneTransportControls(
 private fun ScenePlayPauseButton(
     state: MeloXPlaybackUiState,
     compact: Boolean = false,
+    phoneLandscape: Boolean = false,
 ) {
     // ★ 2026-12 触感反馈：播放/暂停键。
     val haptic = rememberPlayerButtonHaptic()
@@ -786,7 +790,7 @@ private fun ScenePlayPauseButton(
         label = "scene-play-pause-press",
     )
     val buttonSize = if (compact) 52.dp else 64.dp
-    val glyphSize = if (compact) 40.dp else 48.dp
+    val glyphSize = if (phoneLandscape) 30.dp else if (compact) 40.dp else 48.dp
 
     // ★ 还原 Apple Music 播放/暂停形变：一次连续的「收缩 → 谷底换字 → 弹簧弹回」。
     //
@@ -865,6 +869,7 @@ private fun ScenePlayPauseButton(
 private fun SceneTransportButton(
     kind: SceneGlyphKind,
     visualSize: Dp,
+    phoneLandscape: Boolean = false,
     size: Dp = 64.dp,
     onClick: () -> Unit,
 ) {
@@ -970,7 +975,7 @@ private fun SceneTransportButton(
             color = Color.White,
             // 与 `SceneCupertinoGlyph` 里 Backward/Forward 分支的 34.sp **严格同值**
             // ⇒ 静止态（sv=0）与原静态字形逐像素相同。
-            textSizeSp = 34.sp,
+            textSizeSp = if (phoneLandscape) with(LocalDensity.current) { visualSize.toSp() } else 34.sp,
             // ★ 绘制期读动画值（唯一正确的读法）：在 draw 阶段被登记为快照依赖
             //   ⇒ 弹簧每帧变化只让那块 Canvas 重绘，不触发上层 composition。
             scrollProvider = { scroll.value },
@@ -1468,7 +1473,7 @@ private const val STRETCH_EXTRA_W = 13f
 internal val MeloXVolumeRowHeight = 42.dp
 
 @Composable
-private fun SceneVolumeControl(
+internal fun SceneVolumeControl(
     state: MeloXPlaybackUiState,
     modifier: Modifier = Modifier,
     // compact 仅决定音量条左右喇叭图标的**间距**（横屏 12dp / 竖屏 10dp）；
